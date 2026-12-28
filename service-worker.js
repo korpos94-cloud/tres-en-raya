@@ -12,7 +12,7 @@
    que llegar ENTERA, nunca mezclada con archivos viejos.
    ============================================================ */
 
-const CACHE_NAME = 'tres-en-raya-cache-v2';
+const CACHE_NAME = 'tres-en-raya-cache-v3';
 
 // Todos los archivos del juego. Si añades un archivo nuevo
 // (un css, un js, una imagen), añádelo también a esta lista,
@@ -27,6 +27,13 @@ const ASSETS_TO_CACHE = [
   './src/css/base.css',
   './src/css/juego.css',
   './src/js/config.js',
+  './src/idiomas/es.js',
+  './src/idiomas/en.js',
+  './src/idiomas/fr.js',
+  './src/idiomas/ro.js',
+  './src/idiomas/pt.js',
+  './src/idiomas/it.js',
+  './src/js/idiomas.js',
   './src/js/ajustes.js',
   './src/js/sonidos.js',
   './src/js/pantallas.js',

@@ -25,9 +25,17 @@
    anuncia sugerencias y explicaciones, y la ayuda para
    daltonismo y «menos movimiento» se respetan.
 
+   Todos los textos salen de src/idiomas/ por clave (también
+   el título y el objetivo de cada situación). Los textos
+   dinámicos se guardan como claves o como función que los
+   vuelve a componer, para que cambiar de idioma en mitad
+   de la práctica repinte todo sin perder el estado:
+   Practica.repintar().
+
    Contrato con la base (parecido al de juego.js):
      Practica.iniciar(tipo, ajustes, avisos, opciones)
      Practica.detener()
+     Practica.repintar()
    tipo: 'ver' | 'ayuda' | 'situacion'
    ============================================================ */
 
@@ -35,51 +43,48 @@
   'use strict';
 
   var Logica = window.LogicaTresEnRaya;
-  var NOMBRES = Logica.NOMBRES_CASILLA;
+
+  function t(clave, parametros) {
+    return window.Idiomas.t(clave, parametros);
+  }
+
+  // Un texto dinámico es una lista de trozos ([clave, datos]
+  // o literal corto) o una función que devuelve los trozos,
+  // para recomponerlo en el idioma nuevo al repintar.
+  function textoDe(trozos) {
+    if (typeof trozos === 'function') trozos = trozos();
+    return (trozos || []).map(function (trozo) {
+      return Array.isArray(trozo) ? t(trozo[0], trozo[1]) : trozo;
+    }).join('');
+  }
+
+  function reglasPractica() {
+    var reglas = window.CONFIG_JUEGO && window.CONFIG_JUEGO.reglas;
+    return (reglas && reglas.practica) || {};
+  }
 
   // --- Situaciones preparadas: te toca con X, una jugada ---
+  // Solo el tablero vive aquí; el título y el objetivo de
+  // cada una están en src/idiomas/ (situacion.1.titulo…).
   // Cada posición está comprobada en las pruebas: sin ganador
   // todavía y con una jugada claramente mejor (o varias igual
   // de buenas, como los lados que evitan la horquilla).
   var SITUACIONES = [
-    {
-      titulo: 'Gana ya',
-      objetivo: 'Te toca con X y puedes ganar en esta jugada. ¿Dónde?',
-      tablero: ['X', 'X', '', 'O', 'O', '', '', '', '']
-    },
-    {
-      titulo: 'Bloquea la amenaza',
-      objetivo: 'La O está a punto de hacer tres en raya. Te toca con X: tápala.',
-      tablero: ['X', 'O', 'X', '', 'O', '', '', '', '']
-    },
-    {
-      titulo: 'Responde a una esquina',
-      objetivo: 'La O ha empezado en una esquina. Te toca con X: ¿cuál es la mejor respuesta?',
-      tablero: ['O', '', '', '', '', '', '', '', '']
-    },
-    {
-      titulo: 'Responde al centro',
-      objetivo: 'La O se ha quedado con el centro. Te toca con X: ¿dónde juegas?',
-      tablero: ['', '', '', '', 'O', '', '', '', '']
-    },
-    {
-      titulo: 'Evita la horquilla',
-      objetivo: 'La O tiene dos esquinas opuestas y quiere crear dos amenazas a la vez. Te toca con X: impídeselo.',
-      tablero: ['O', '', '', '', 'X', '', '', '', 'O']
-    },
-    {
-      titulo: 'Crea dos amenazas',
-      objetivo: 'Te toca con X y puedes crear dos amenazas a la vez, para que la O solo pueda tapar una.',
-      tablero: ['X', '', '', 'O', 'O', 'X', '', '', '']
-    },
-    {
-      titulo: 'Bloquea y contraataca',
-      objetivo: 'La O amenaza con ganar, pero te toca con X y hay una jugada que tapa y contraataca a la vez.',
-      tablero: ['O', 'O', '', '', 'X', '', '', '', 'X']
-    }
+    { tablero: ['X', 'X', '', 'O', 'O', '', '', '', ''] },
+    { tablero: ['X', 'O', 'X', '', 'O', '', '', '', ''] },
+    { tablero: ['O', '', '', '', '', '', '', '', ''] },
+    { tablero: ['', '', '', '', 'O', '', '', '', ''] },
+    { tablero: ['O', '', '', '', 'X', '', '', '', 'O'] },
+    { tablero: ['X', '', '', 'O', 'O', 'X', '', '', ''] },
+    { tablero: ['O', 'O', '', '', 'X', '', '', '', 'X'] }
   ];
 
+  function tituloSituacion(indice) {
+    return t('situacion.' + (indice + 1) + '.titulo');
+  }
+
   // --- Estado: todo en un solo sitio ---
+  var activo = false;           // hay práctica en pantalla
   var tipo = 'ayuda';           // 'ver' | 'ayuda' | 'situacion'
   var avisos = null;
   var tablero = Logica.tableroVacio();
@@ -88,6 +93,11 @@
   var sugerida = -1;            // casilla marcada con ★, o -1
   var temporizador = null;
   var numeroSesion = 0;         // invalida jugadas programadas viejas
+  // Para repintar en otro idioma sin perder nada:
+  var lineaActual = null;
+  var turnoTrozos = null;
+  var practicaTrozos = null;
+  var anuncioTrozos = null;
 
   // «Ver una partida»
   var verEmpieza = 'X';
@@ -100,7 +110,10 @@
   var dificultad = 'medio';
   var abreRonda = 'X';
   var marcadorAyuda = { X: 0, O: 0, empates: 0 };
-  var ultimoComentario = '';
+  // El comentario de tu última jugada, como función que lo
+  // vuelve a componer (en el idioma que toque) desde la
+  // posición de antes de jugarla. Null si aún no hay.
+  var ultimoComentario = null;
 
   // «Situaciones»: el marcador se conserva mientras practicas
   var situacionIndice = 0;
@@ -109,16 +122,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function nombreDificultad(d) {
-    return { facil: 'Fácil', medio: 'Medio', dificil: 'Difícil' }[d] || d;
-  }
-
   function menosMovimiento() {
     return typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  // --- Pintar: la pantalla refleja el estado, nunca al revés ---
+  // --- Pintar: la pantalla refleja el estado, nunca al revés --
   function esTurnoJugador() {
     if (!enCurso) return false;
     if (tipo === 'ayuda') return turno === 'X';
@@ -126,7 +135,20 @@
     return false; // en «ver» juegan las máquinas
   }
 
+  function pintarModo() {
+    if (tipo === 'ver') {
+      $('modoTexto').textContent = t('practica.modoVer');
+    } else if (tipo === 'situacion') {
+      $('modoTexto').textContent = t('practica.modoSituaciones');
+    } else {
+      $('modoTexto').textContent = t('practica.modoAyuda',
+        { dificultad: t('dificultad.' + dificultad) });
+    }
+  }
+
   function pintar(lineaGanadora) {
+    lineaActual = lineaGanadora ? lineaGanadora.slice() : null;
+    pintarModo();
     for (var i = 0; i < 9; i++) {
       var casilla = $('casilla' + i);
       casilla.textContent = tablero[i];
@@ -137,29 +159,31 @@
         !!lineaGanadora && lineaGanadora.indexOf(i) !== -1);
       casilla.classList.toggle('sugerida', i === sugerida);
       casilla.setAttribute('aria-label',
-        'Casilla ' + NOMBRES[i] +
-        (tablero[i] ? ', ' + tablero[i] : ', vacía') +
-        (i === sugerida ? ', casilla sugerida' : '') +
+        (tablero[i]
+          ? t('casilla.ariaFicha',
+              { nombre: Logica.nombreCasilla(i), ficha: tablero[i] })
+          : t('casilla.ariaVacia', { nombre: Logica.nombreCasilla(i) })) +
+        (i === sugerida ? t('casilla.ariaSugerida') : '') +
         (lineaGanadora && lineaGanadora.indexOf(i) !== -1
-          ? ', línea ganadora' : ''));
+          ? t('casilla.ariaGanadora') : ''));
     }
 
     // Marcador de práctica, con sus nombres según el apartado
     if (tipo === 'situacion') {
-      $('marcadorXNombre').textContent = 'Aciertos';
-      $('marcadorONombre').textContent = 'Fallos';
+      $('marcadorXNombre').textContent = t('practica.aciertos');
+      $('marcadorONombre').textContent = t('practica.fallos');
       $('marcadorX').textContent = String(marcadorSituaciones.aciertos);
       $('marcadorEmpates').textContent = String(marcadorSituaciones.intentos);
       $('marcadorO').textContent = String(marcadorSituaciones.fallos);
     } else if (tipo === 'ver') {
-      $('marcadorXNombre').textContent = 'Máquina X';
-      $('marcadorONombre').textContent = 'Máquina O';
+      $('marcadorXNombre').textContent = t('practicaVer.maquinaX');
+      $('marcadorONombre').textContent = t('practicaVer.maquinaO');
       $('marcadorX').textContent = String(marcadorVer.X);
       $('marcadorEmpates').textContent = String(marcadorVer.empates);
       $('marcadorO').textContent = String(marcadorVer.O);
     } else {
-      $('marcadorXNombre').textContent = 'Tú (X)';
-      $('marcadorONombre').textContent = 'Máquina (O)';
+      $('marcadorXNombre').textContent = t('jugador.tu');
+      $('marcadorONombre').textContent = t('jugador.maquinaMarcador');
       $('marcadorX').textContent = String(marcadorAyuda.X);
       $('marcadorEmpates').textContent = String(marcadorAyuda.empates);
       $('marcadorO').textContent = String(marcadorAyuda.O);
@@ -167,7 +191,7 @@
     // El nombre del centro también cambia en situaciones
     if ($('marcadorEmpatesNombre')) {
       $('marcadorEmpatesNombre').textContent =
-        tipo === 'situacion' ? 'Intentos' : 'Empates';
+        t(tipo === 'situacion' ? 'practica.intentos' : 'jugador.empates');
     }
 
     $('marcadorCajaX').classList.toggle('activa', enCurso && turno === 'X');
@@ -184,7 +208,13 @@
     $('btnPausaVer').classList.toggle('oculta', tipo !== 'ver');
     $('btnPasoVer').classList.toggle('oculta', tipo !== 'ver');
     $('filaVelocidadVer').classList.toggle('oculta', tipo !== 'ver');
-    $('btnPausaVer').textContent = verPausada ? '▶️ Reanudar' : '⏸️ Pausa';
+    if ($('textoPausaVer')) {
+      $('textoPausaVer').textContent =
+        t(verPausada ? 'practica.reanudar' : 'practica.pausa');
+    }
+    if ($('iconoPausaVer')) {
+      $('iconoPausaVer').textContent = verPausada ? '▶️' : '⏸️';
+    }
     $('btnPausaVer').disabled = !enCurso;
     $('btnPasoVer').disabled = !enCurso;
     $('btnReintentarSituacion').classList.toggle('oculta', tipo !== 'situacion');
@@ -193,36 +223,49 @@
 
     // «Otra ronda» solo al terminar, y con su nombre
     $('btnOtraRonda').classList.toggle('oculta', enCurso || tipo === 'situacion');
-    $('btnOtraRonda').textContent = tipo === 'ver'
-      ? '🔄 Ver otra partida'
-      : '🔄 Jugar otra ronda';
+    if ($('textoOtraRonda')) {
+      $('textoOtraRonda').textContent =
+        t(tipo === 'ver' ? 'practica.verOtra' : 'partida.otraRonda');
+    }
   }
 
-  function anunciar(texto) {
-    $('anuncios').textContent = texto;
+  function anunciar(trozos) {
+    anuncioTrozos = trozos;
+    $('anuncios').textContent = textoDe(trozos);
   }
 
   // Texto visible bajo el tablero + anuncio para lector
-  function decir(texto, anunciarTambien) {
-    $('practicaTexto').textContent = texto;
-    if (anunciarTambien !== false) anunciar(texto);
+  function decir(trozos, anunciarTambien) {
+    practicaTrozos = trozos;
+    $('practicaTexto').textContent = textoDe(trozos);
+    if (anunciarTambien !== false) anunciar(trozos);
   }
 
-  function decirTurno(prefijo) {
-    var simbolo = turno === 'X' ? '✕ ' : '○ ';
-    var texto;
-    if (tipo === 'ver') {
-      texto = simbolo + 'Turno de la máquina ' + turno +
-        (verPausada ? ' (en pausa)' : '…');
-    } else if (tipo === 'situacion') {
-      texto = simbolo + 'Te toca con X';
-    } else {
-      texto = turno === 'X'
-        ? simbolo + 'Tu turno (X)'
-        : simbolo + 'Turno de la máquina…';
-    }
-    $('turnoTexto').textContent = texto;
-    anunciar((prefijo ? prefijo + ' ' : '') + texto + '.');
+  function decirTurno(prefijoTrozos) {
+    var tipoActual = tipo;
+    var turnoActual = turno;
+    var pausada = verPausada;
+    turnoTrozos = function () {
+      var simbolo = turnoActual === 'X' ? '✕ ' : '○ ';
+      if (tipoActual === 'ver') {
+        return [simbolo, [pausada
+          ? 'practica.turnoVerPausa' : 'practica.turnoVer',
+          { ficha: turnoActual }]];
+      }
+      if (tipoActual === 'situacion') {
+        return [simbolo, ['practica.teTocaX']];
+      }
+      return turnoActual === 'X'
+        ? [simbolo, ['practica.tuTurno']]
+        : [simbolo, ['turno.maquina']];
+    };
+    $('turnoTexto').textContent = textoDe(turnoTrozos);
+    anunciar(function () {
+      var prefijo = typeof prefijoTrozos === 'function'
+        ? prefijoTrozos() : prefijoTrozos;
+      return (prefijo ? prefijo.concat([' ']) : [])
+        .concat(turnoTrozos(), ['.']);
+    });
   }
 
   function cancelarTemporizador() {
@@ -246,7 +289,9 @@
   // 1. VER UNA PARTIDA: dos máquinas, jugada a jugada
   // ==========================================================
   function esperaVer() {
-    return { lenta: 1700, normal: 1100, rapida: 600 }[verVelocidad] || 1100;
+    var velocidades = reglasPractica().velocidadesMs ||
+      { lenta: 1700, normal: 1100, rapida: 600 };
+    return velocidades[verVelocidad] || velocidades.normal || 1100;
   }
 
   function empezarVer() {
@@ -255,7 +300,6 @@
     turno = verEmpieza;
     enCurso = true;
     sugerida = -1;
-    $('modoTexto').textContent = '🎓 Práctica · Ver una partida';
 
     // Si el teléfono pide menos movimiento, la partida
     // empieza en pausa y se avanza paso a paso o reanudando.
@@ -264,20 +308,21 @@
     if (verCasillaInicial !== -1) {
       // Primera jugada elegida por ti; el resto, las máquinas
       var ficha = turno;
-      tablero[verCasillaInicial] = ficha;
+      var casillaInicial = verCasillaInicial;
+      tablero[casillaInicial] = ficha;
       window.Sonidos.clic();
       turno = Logica.rivalDe(turno);
       pintar(null);
-      decir('La ' + ficha + ' empieza en la casilla ' +
-        NOMBRES[verCasillaInicial] + ', como has elegido.');
+      decir(function () {
+        return [['practica.empiezaEnCasilla', {
+          ficha: ficha, casilla: Logica.nombreCasilla(casillaInicial)
+        }]];
+      });
       decirTurno();
     } else {
       pintar(null);
-      decir(verPausada
-        ? 'Tu teléfono pide menos movimiento: la partida empieza en ' +
-          'pausa. Avanza con «Paso a paso» o pulsa «Reanudar».'
-        : 'Dos máquinas juegan la partida entera. Mira cómo se ' +
-          'bloquean y se evitan las trampas.');
+      decir([[verPausada
+        ? 'practica.menosMovimiento' : 'practica.dosMaquinas']]);
       decirTurno();
     }
     if (!verPausada) programar(jugadaVer, esperaVer());
@@ -287,10 +332,14 @@
     if (!enCurso || tipo !== 'ver') return;
     // Las dos máquinas juegan perfecto: así se ve el mejor
     // juego posible y por qué lo normal es empatar.
-    var jugada = Logica.elegirJugada(tablero, turno, 'dificil', Math.random);
+    var nivel = reglasPractica().nivelVer || 'dificil';
+    var jugada = Logica.elegirJugada(tablero, turno, nivel, Math.random);
     if (jugada === -1) return;
     var ficha = turno;
-    var frase = Logica.describirJugada(tablero, ficha, jugada);
+    var tableroAntes = tablero.slice();
+    var frase = function () {
+      return Logica.describirJugada(tableroAntes, ficha, jugada);
+    };
     tablero[jugada] = ficha;
     window.Sonidos.clic();
 
@@ -301,30 +350,34 @@
     }
     turno = Logica.rivalDe(turno);
     pintar(null);
-    decir(frase);
-    decirTurno(frase);
+    decir(function () { return [frase()]; });
+    decirTurno(function () { return [frase()]; });
     if (!verPausada) programar(jugadaVer, esperaVer());
   }
 
   function terminarVer(ganadorInfo, frase) {
     enCurso = false;
     cancelarTemporizador();
-    var titulo;
+    var tituloTrozos;
     if (ganadorInfo) {
       marcadorVer[ganadorInfo.ficha]++;
-      titulo = 'Gana la máquina ' + ganadorInfo.ficha + ' 🎉';
-      frase += ' ' + titulo + '.';
-      window.Sonidos.fin();
+      var fichaGanadora = ganadorInfo.ficha;
+      tituloTrozos = [['practica.ganaMaquinaFicha', { ficha: fichaGanadora }]];
+      decir(function () {
+        return [frase() + ' ' +
+          t('practica.ganaMaquinaFicha', { ficha: fichaGanadora }) + '.'];
+      });
     } else {
       marcadorVer.empates++;
-      titulo = 'Empate 🤝';
-      frase += ' Empate: jugando perfecto, lo mejor que se puede ' +
-        'sacar en el tres en raya es empatar.';
-      window.Sonidos.fin();
+      tituloTrozos = [['fin.empateTitulo']];
+      decir(function () {
+        return [frase() + ' ' + t('practica.empatePerfecto')];
+      });
     }
+    window.Sonidos.fin();
     pintar(ganadorInfo ? ganadorInfo.linea : null);
-    $('turnoTexto').textContent = titulo;
-    decir(frase);
+    turnoTrozos = tituloTrozos;
+    $('turnoTexto').textContent = textoDe(tituloTrozos);
   }
 
   // ==========================================================
@@ -343,15 +396,11 @@
     turno = abreRonda;
     enCurso = true;
     sugerida = -1;
-    ultimoComentario = '';
-    $('modoTexto').textContent =
-      '🎓 Práctica · Con ayuda · ' + nombreDificultad(dificultad);
+    ultimoComentario = null;
     pintar(null);
-    decir(turno === 'X'
-      ? 'Tu turno. Si quieres, pulsa «Sugiéreme» o «¿Por qué?» ' +
-        'antes de jugar.'
-      : 'Abre la máquina esta ronda. En tu turno podrás pedir ayuda.');
-    decirTurno('Nueva ronda de práctica.');
+    decir([[turno === 'X'
+      ? 'practica.tuTurnoAyuda' : 'practica.abreMaquina']]);
+    decirTurno([['practica.nuevaRonda']]);
     if (turno === 'O') programarMaquinaAyuda();
   }
 
@@ -359,11 +408,18 @@
     if (tipo !== 'ayuda' || !esTurnoJugador()) return;
     var analisis = Logica.analizar(tablero, 'X');
     sugerida = analisis.sugerida;
+    var casillaSugerida = sugerida;
+    var tableroAntes = tablero.slice();
     pintar(null);
     if (conExplicacion) {
-      decir('★ ' + Logica.explicacion(tablero, 'X', sugerida));
+      decir(function () {
+        return ['★ ' + Logica.explicacion(tableroAntes, 'X', casillaSugerida)];
+      });
     } else {
-      decir('★ Te sugiero la casilla ' + NOMBRES[sugerida] + '.');
+      decir(function () {
+        return [['practica.sugerencia',
+          { casilla: Logica.nombreCasilla(casillaSugerida) }]];
+      });
     }
   }
 
@@ -371,7 +427,10 @@
     if (!esTurnoJugador() || tablero[i] !== '') return;
     // El comentario se prepara con la posición de antes de
     // jugar: después ya no se podría saber qué era mejor.
-    ultimoComentario = Logica.comentarJugada(tablero, 'X', i);
+    var tableroAntes = tablero.slice();
+    ultimoComentario = function () {
+      return Logica.comentarJugada(tableroAntes, 'X', i);
+    };
     sugerida = -1;
     tablero[i] = 'X';
     window.Sonidos.clic();
@@ -383,14 +442,17 @@
     }
     turno = 'O';
     pintar(null);
-    decir(ultimoComentario);
-    decirTurno(ultimoComentario);
+    var comentario = ultimoComentario;
+    decir(function () { return [comentario()]; });
+    decirTurno(function () { return [comentario()]; });
     programarMaquinaAyuda();
   }
 
   function programarMaquinaAyuda() {
     // Una espera un poco mayor que en el modo normal, para
-    // dar tiempo a leer el comentario de tu jugada.
+    // dar tiempo a leer el comentario de tu jugada
+    // (config.js: reglas.practica.esperaMaquinaAyudaMs).
+    var espera = reglasPractica().esperaMaquinaAyudaMs;
     programar(function () {
       if (!enCurso || tipo !== 'ayuda' || turno !== 'O') return;
       var jugada = Logica.elegirJugada(tablero, 'O', dificultad, Math.random);
@@ -404,36 +466,45 @@
       }
       turno = 'X';
       pintar(null);
-      var texto = (ultimoComentario ? ultimoComentario + ' ' : '') +
-        'La máquina juega en la casilla ' + NOMBRES[jugada] +
-        '. Tu turno: pide ayuda si la quieres.';
+      var comentario = ultimoComentario;
+      var texto = function () {
+        return [(comentario ? comentario() + ' ' : '') +
+          t('practica.maquinaJuega',
+            { casilla: Logica.nombreCasilla(jugada) })];
+      };
       decir(texto);
       decirTurno(texto);
-    }, 1000);
+    }, typeof espera === 'number' ? espera : 1000);
   }
 
   function terminarRondaAyuda(ganadorInfo) {
     enCurso = false;
     cancelarTemporizador();
-    var titulo;
+    var tituloTrozos;
     if (ganadorInfo) {
       marcadorAyuda[ganadorInfo.ficha]++;
-      titulo = ganadorInfo.ficha === 'X'
-        ? '¡Has ganado! 🎉'
-        : 'Gana la máquina 🤖';
+      tituloTrozos = [[ganadorInfo.ficha === 'X'
+        ? 'fin.hasGanado' : 'fin.ganaMaquina']];
       if (ganadorInfo.ficha === 'X') window.Sonidos.acierto();
       else window.Sonidos.fin();
     } else {
       marcadorAyuda.empates++;
-      titulo = 'Empate 🤝';
+      tituloTrozos = [['fin.empateTitulo']];
       window.Sonidos.fin();
     }
     abreRonda = Logica.rivalDe(abreRonda);
     pintar(ganadorInfo ? ganadorInfo.linea : null);
-    $('turnoTexto').textContent = titulo;
-    decir((ultimoComentario ? ultimoComentario + ' ' : '') + titulo +
-      ' Marcador de práctica: ' + marcadorAyuda.X + ' – ' +
-      marcadorAyuda.empates + ' empates – ' + marcadorAyuda.O + '.');
+    turnoTrozos = tituloTrozos;
+    $('turnoTexto').textContent = textoDe(tituloTrozos);
+    var comentario = ultimoComentario;
+    var marcadorFinal = {
+      x: marcadorAyuda.X, empates: marcadorAyuda.empates, o: marcadorAyuda.O
+    };
+    decir(function () {
+      return [(comentario ? comentario() + ' ' : '') +
+        textoDe(tituloTrozos) + ' ' +
+        t('practica.marcador', marcadorFinal)];
+    });
     // Entre rondas, la dificultad se desbloquea (sin cartel:
     // en práctica el comentario tiene que quedarse a la vista)
     if (avisos && avisos.finRonda) avisos.finRonda();
@@ -448,33 +519,38 @@
     situacionIndice = ((indice % SITUACIONES.length) + SITUACIONES.length) %
       SITUACIONES.length;
     if (!esReintento) situacionContada = false;
-    var situacion = SITUACIONES[situacionIndice];
-    tablero = situacion.tablero.slice();
+    var indiceActual = situacionIndice;
+    tablero = SITUACIONES[indiceActual].tablero.slice();
     turno = 'X';
     enCurso = true;
     sugerida = -1;
-    $('modoTexto').textContent = '🎓 Práctica · Situaciones';
     pintar(null);
-    decir(situacion.titulo + '. ' + situacion.objetivo);
-    decirTurno(situacion.titulo + '.');
+    decir(function () {
+      return [tituloSituacion(indiceActual) + '. ' +
+        t('situacion.' + (indiceActual + 1) + '.objetivo')];
+    });
+    decirTurno(function () {
+      return [tituloSituacion(indiceActual) + '.'];
+    });
   }
 
   function tocarSituacion(i) {
     if (!esTurnoJugador() || tablero[i] !== '') return;
+    var tableroAntes = tablero.slice();
     var analisis = Logica.analizar(tablero, 'X');
     var acierto = analisis.mejores.indexOf(i) !== -1;
-    var comentario = Logica.comentarJugada(tablero, 'X', i);
+    var comentario = function () {
+      return Logica.comentarJugada(tableroAntes, 'X', i);
+    };
 
     // Solo el primer intento de cada situación cuenta en el
     // marcador; reintentar es para aprender, no para sumar.
-    var notaMarcador = '';
+    var esReintento = situacionContada;
     if (!situacionContada) {
       situacionContada = true;
       marcadorSituaciones.intentos++;
       if (acierto) marcadorSituaciones.aciertos++;
       else marcadorSituaciones.fallos++;
-    } else {
-      notaMarcador = ' (Este reintento no cuenta en el marcador.)';
     }
 
     tablero[i] = 'X';
@@ -486,11 +562,13 @@
 
     var g = Logica.ganador(tablero);
     pintar(g ? g.linea : null);
-    $('turnoTexto').textContent = acierto
-      ? '✅ ¡Bien visto!'
-      : '★ Mira la casilla marcada';
-    decir(comentario + notaMarcador +
-      ' Pulsa «Siguiente situación» o «Reintentar».');
+    turnoTrozos = [[acierto ? 'practica.bienVisto' : 'practica.miraMarcada']];
+    $('turnoTexto').textContent = textoDe(turnoTrozos);
+    decir(function () {
+      return [comentario() +
+        (esReintento ? ' ' + t('practica.reintentoNoCuenta') : '') +
+        ' ' + t('practica.siguienteOReintentar')];
+    });
   }
 
   // --- Entrada y salida del apartado ---
@@ -511,11 +589,11 @@
       verPausada = !verPausada;
       if (verPausada) {
         cancelarTemporizador();
-        pintar(null);
-        decirTurno('Partida en pausa.');
+        pintar(lineaActual);
+        decirTurno([['practica.enPausa']]);
       } else {
-        pintar(null);
-        decirTurno('La partida sigue.');
+        pintar(lineaActual);
+        decirTurno([['practica.sigue']]);
         programar(jugadaVer, esperaVer());
       }
     };
@@ -525,8 +603,10 @@
       verPausada = true;
       cancelarTemporizador();
       jugadaVer();
-      pintar(null);
-      if (enCurso) decirTurno('En pausa, paso a paso.');
+      // Con la línea actual: si ese paso terminó la partida,
+      // la línea ganadora tiene que seguir señalada.
+      pintar(lineaActual);
+      if (enCurso) decirTurno([['practica.pausaPaso']]);
     };
     $('verVelocidad').onchange = function () {
       verVelocidad = this.value;
@@ -561,8 +641,10 @@
 
   window.Practica = {
     SITUACIONES: SITUACIONES,
+    tituloSituacion: tituloSituacion,
 
     iniciar: function (tipoElegido, ajustes, avisosDeLaBase, opciones) {
+      activo = true;
       tipo = tipoElegido;
       avisos = avisosDeLaBase;
       opciones = opciones || {};
@@ -587,7 +669,21 @@
       }
     },
 
+    // Cambiar de idioma en mitad de la práctica: se
+    // repintan tablero, marcador, turno, explicación y
+    // anuncio en el idioma nuevo, sin tocar el estado.
+    repintar: function () {
+      if (!activo) return;
+      pintar(lineaActual);
+      if (turnoTrozos) $('turnoTexto').textContent = textoDe(turnoTrozos);
+      if (practicaTrozos) {
+        $('practicaTexto').textContent = textoDe(practicaTrozos);
+      }
+      if (anuncioTrozos) $('anuncios').textContent = textoDe(anuncioTrozos);
+    },
+
     detener: function () {
+      activo = false;
       enCurso = false;
       numeroSesion++; // invalida cualquier jugada programada
       cancelarTemporizador();

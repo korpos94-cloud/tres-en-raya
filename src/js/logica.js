@@ -9,6 +9,12 @@
    Eso es lo que hace pruebas.mjs: comprueba las 8 líneas,
    el empate y que la máquina difícil no pierde nunca.
 
+   Los valores de las reglas (preferencia de casillas, cómo
+   juega cada nivel) salen de config.js. Y las frases de
+   Práctica que compone este archivo salen de src/idiomas/
+   por clave, nunca escritas aquí sueltas: así se traducen
+   rellenando el archivo de cada idioma.
+
    Las casillas se numeran como se lee, de izquierda a
    derecha y de arriba abajo:
 
@@ -28,6 +34,23 @@
     [0, 3, 6], [1, 4, 7], [2, 5, 8], // columnas
     [0, 4, 8], [2, 4, 6]             // diagonales
   ];
+
+  // Texto de una clave en el idioma elegido (src/idiomas/).
+  function t(clave, parametros) {
+    return global.Idiomas ? global.Idiomas.t(clave, parametros) : clave;
+  }
+
+  // Nombre de una casilla en palabras, en el idioma elegido.
+  function nombreCasilla(i) {
+    return t('casilla.nombre' + i);
+  }
+
+  // Valores de las reglas desde config.js, con los de
+  // siempre si la configuración no estuviera.
+  function reglasMaquina() {
+    var reglas = global.CONFIG_JUEGO && global.CONFIG_JUEGO.reglas;
+    return (reglas && reglas.maquina) || {};
+  }
 
   function tableroVacio() {
     return ['', '', '', '', '', '', '', '', ''];
@@ -171,13 +194,6 @@
      los textos que ve el jugador.
      ---------------------------------------------------------- */
 
-  // Nombre de cada casilla en palabras, igual que en pantalla.
-  var NOMBRES_CASILLA = [
-    'superior izquierda', 'superior central', 'superior derecha',
-    'central izquierda', 'central', 'central derecha',
-    'inferior izquierda', 'inferior central', 'inferior derecha'
-  ];
-
   // Casillas donde `ficha` ganaría en su próxima jugada.
   function amenazas(tablero, ficha) {
     var lista = [];
@@ -217,16 +233,21 @@
   // Orden de preferencia para desempatar entre jugadas igual
   // de buenas al sugerir: centro, esquinas y luego lados,
   // que son las que más caminos abren.
-  var PREFERENCIA = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+  function preferencia() {
+    var lista = reglasMaquina().preferenciaCasillas;
+    return (Array.isArray(lista) && lista.length === 9)
+      ? lista : [4, 0, 2, 6, 8, 1, 3, 5, 7];
+  }
 
   // Análisis completo de un turno: la jugada sugerida, todas
   // las igual de buenas y el valor de cada casilla libre.
   function analizar(tablero, ficha) {
     var mejores = mejoresJugadas(tablero, ficha);
     var sugerida = -1;
-    for (var i = 0; i < PREFERENCIA.length; i++) {
-      if (mejores.indexOf(PREFERENCIA[i]) !== -1) {
-        sugerida = PREFERENCIA[i];
+    var orden = preferencia();
+    for (var i = 0; i < orden.length; i++) {
+      if (mejores.indexOf(orden[i]) !== -1) {
+        sugerida = orden[i];
         break;
       }
     }
@@ -246,24 +267,21 @@
     return casilla === 0 || casilla === 2 || casilla === 6 || casilla === 8;
   }
 
-  // Frase de cierre según lo que garantiza la jugada.
-  function fraseResultado(valor) {
-    if (valor > 0) {
-      return ' Si sigues jugando bien, esta jugada te lleva a ganar.';
-    }
-    if (valor === 0) {
-      return ' Te asegura al menos el empate si sigues jugando bien.';
-    }
-    return ' Es la mejor defensa posible, aunque un rival que juegue' +
-      ' perfecto acabaría ganando: sirve para resistir y aprovechar' +
-      ' cualquier fallo suyo.';
+  // Clave de la frase de cierre según lo que garantiza la
+  // jugada (o null si la jugada ya gana y no hace falta).
+  function claveResultado(valor, ganaYa) {
+    if (ganaYa) return null;
+    if (valor > 0) return 'explicacion.resultadoGana';
+    if (valor === 0) return 'explicacion.resultadoEmpate';
+    return 'explicacion.resultadoDefensa';
   }
 
-  // Por qué una jugada es buena, en lenguaje llano. Se mira
-  // la posición ANTES de jugarla.
-  function explicacion(tablero, ficha, casilla) {
+  // El motivo de por qué una jugada es buena, como clave de
+  // idioma: se mira la posición ANTES de jugarla. Devolver
+  // la clave (y no la frase hecha) permite componer la
+  // explicación y el comentario en el idioma elegido.
+  function motivoExplicacion(tablero, ficha, casilla) {
     var rival = rivalDe(ficha);
-    var nombre = 'la casilla ' + NOMBRES_CASILLA[casilla];
     var amenazasRival = amenazas(tablero, rival);
     var horquillasRival = horquillas(tablero, rival);
 
@@ -281,49 +299,46 @@
           return misAmenazas.indexOf(h) === -1;
         })));
 
+    var clave;
+    var parametros = {};
     if (ganaYa) {
-      return 'Juega en ' + nombre + ': haces tres en raya y ganas ya.';
-    }
-
-    var texto;
-    if (amenazasRival.indexOf(casilla) !== -1 && misAmenazas.length >= 2) {
-      texto = 'Juega en ' + nombre + ': tapas la amenaza del rival y,' +
-        ' a la vez, creas dos amenazas tuyas. El rival solo podrá' +
-        ' tapar una.';
+      clave = 'explicacion.motivoGanaYa';
+    } else if (amenazasRival.indexOf(casilla) !== -1 && misAmenazas.length >= 2) {
+      clave = 'explicacion.motivoTapaYcreaDos';
     } else if (amenazasRival.length >= 2 &&
         amenazasRival.indexOf(casilla) !== -1) {
-      texto = 'Juega en ' + nombre + ' para tapar una de las dos' +
-        ' amenazas del rival. La otra seguirá ahí: es una posición' +
-        ' muy difícil, y esta es la mejor defensa.';
+      clave = 'explicacion.motivoTapaUnaDeDos';
     } else if (amenazasRival.indexOf(casilla) !== -1) {
-      texto = 'Juega en ' + nombre + ': si no tapas ahí, el rival' +
-        ' hace tres en raya en su próxima jugada.';
+      clave = 'explicacion.motivoTapaAmenaza';
     } else if (misAmenazas.length >= 2) {
-      texto = 'Juega en ' + nombre + ': creas dos amenazas a la vez' +
-        ' (una horquilla). El rival solo puede tapar una, y la otra' +
-        ' te da la victoria.';
+      clave = 'explicacion.motivoCreaDos';
     } else if (evitaHorquilla) {
-      texto = 'Juega en ' + nombre + ': evitas que el rival cree dos' +
-        ' amenazas a la vez (una horquilla), que es la trampa que' +
-        ' más partidas decide' +
-        (misAmenazas.length === 1
-          ? ', y además creas una amenaza que tendrá que tapar.'
-          : '.');
+      clave = misAmenazas.length === 1
+        ? 'explicacion.motivoEvitaHorquillaYcrea'
+        : 'explicacion.motivoEvitaHorquilla';
     } else if (misAmenazas.length === 1) {
-      texto = 'Juega en ' + nombre + ': creas una amenaza y obligas' +
-        ' al rival a tapar la casilla ' +
-        NOMBRES_CASILLA[misAmenazas[0]] + ' en vez de jugar a lo suyo.';
+      clave = 'explicacion.motivoCreaAmenaza';
+      parametros = { amenaza: nombreCasilla(misAmenazas[0]) };
     } else if (casilla === 4) {
-      texto = 'Juega en ' + nombre + ': el centro forma parte de' +
-        ' cuatro líneas posibles, más que ninguna otra casilla.';
+      clave = 'explicacion.motivoCentro';
     } else if (esEsquina(casilla)) {
-      texto = 'Juega en ' + nombre + ': una esquina forma parte de' +
-        ' tres líneas y abre más caminos que un lado.';
+      clave = 'explicacion.motivoEsquina';
     } else {
-      texto = 'Juega en ' + nombre + ': es la casilla que mejor' +
-        ' defiende tu posición en este momento.';
+      clave = 'explicacion.motivoDefiende';
     }
-    return texto + fraseResultado(valorJugada(tablero, ficha, casilla));
+    return { clave: clave, parametros: parametros, ganaYa: ganaYa };
+  }
+
+  // Por qué una jugada es buena, en lenguaje llano.
+  function explicacion(tablero, ficha, casilla) {
+    var motivo = motivoExplicacion(tablero, ficha, casilla);
+    var texto = t('explicacion.juega', {
+      casilla: nombreCasilla(casilla),
+      motivo: t(motivo.clave, motivo.parametros)
+    });
+    var resultado = claveResultado(
+      valorJugada(tablero, ficha, casilla), motivo.ganaYa);
+    return resultado ? texto + ' ' + t(resultado) : texto;
   }
 
   // Comentario tras jugar: si era de las mejores, se dice;
@@ -334,28 +349,34 @@
     var valorHecha = analisis.valores[casilla];
 
     if (analisis.mejores.indexOf(casilla) !== -1) {
-      var porque = explicacion(tablero, ficha, casilla)
-        .replace(/^Juega en [^:]+: /, '');
+      var motivoBien = motivoExplicacion(tablero, ficha, casilla);
+      var porque = t(motivoBien.clave, motivoBien.parametros);
       porque = porque.charAt(0).toUpperCase() + porque.slice(1);
-      return 'Bien: la casilla ' + NOMBRES_CASILLA[casilla] +
-        ' era una de las mejores jugadas. ' + porque;
+      var resultadoBien = claveResultado(valorHecha, motivoBien.ganaYa);
+      var textoBien = t('comentar.bien', {
+        casilla: nombreCasilla(casilla),
+        motivo: porque.replace(/\.$/, ''),
+        resultado: resultadoBien ? t(resultadoBien) : ''
+      });
+      return textoBien.replace(/\s+$/, '');
     }
 
-    var texto = 'Has jugado en la casilla ' + NOMBRES_CASILLA[casilla] +
-      '. Era mejor ' + explicacion(tablero, ficha, analisis.sugerida)
-        .replace(/^Juega/, 'jugar');
+    var motivo = motivoExplicacion(tablero, ficha, analisis.sugerida);
+    var resultado = claveResultado(analisis.valorMejor, motivo.ganaYa);
+    var texto = t('comentar.hasJugado', {
+      casilla: nombreCasilla(casilla),
+      sugerida: nombreCasilla(analisis.sugerida),
+      motivo: t(motivo.clave, motivo.parametros),
+      resultado: resultado ? t(resultado) : ''
+    }).replace(/\s+$/, '');
     if (analisis.valorMejor > 0 && valorHecha === 0) {
-      texto += ' Con tu jugada se escapa la victoria: ahora lo mejor' +
-        ' que puedes sacar es empatar.';
+      texto += ' ' + t('comentar.escapaVictoria');
     } else if (analisis.valorMejor > 0 && valorHecha < 0) {
-      texto += ' Con tu jugada, el rival puede forzar la victoria si' +
-        ' juega perfecto.';
+      texto += ' ' + t('comentar.rivalFuerza');
     } else if (analisis.valorMejor === 0 && valorHecha < 0) {
-      texto += ' Con tu jugada, el rival puede forzar la victoria si' +
-        ' juega perfecto.';
+      texto += ' ' + t('comentar.rivalFuerza');
     } else {
-      texto += ' Tu jugada no pierde nada grave, pero la otra era' +
-        ' más fuerte.';
+      texto += ' ' + t('comentar.noPierdeGrave');
     }
     return texto;
   }
@@ -381,25 +402,20 @@
           return misAmenazas.indexOf(h) === -1;
         })));
 
-    if (ganaYa) return 'La ' + ficha + ' hace tres en raya y gana.';
+    var parametros = { ficha: ficha, rival: rival };
+    if (ganaYa) return t('describir.gana', parametros);
     if (amenazasRival.indexOf(casilla) !== -1 && misAmenazas.length >= 2) {
-      return 'La ' + ficha + ' bloquea y, a la vez, crea dos amenazas.';
+      return t('describir.bloqueaYcreaDos', parametros);
     }
     if (amenazasRival.indexOf(casilla) !== -1) {
-      return 'La ' + ficha + ' bloquea la amenaza de la ' + rival + '.';
+      return t('describir.bloquea', parametros);
     }
-    if (misAmenazas.length >= 2) {
-      return 'La ' + ficha + ' crea dos amenazas a la vez (una horquilla).';
-    }
-    if (evitaHorquilla) {
-      return 'La ' + ficha + ' evita la horquilla de la ' + rival + '.';
-    }
-    if (misAmenazas.length === 1) {
-      return 'La ' + ficha + ' crea una amenaza.';
-    }
-    if (casilla === 4) return 'La ' + ficha + ' se queda con el centro.';
-    if (esEsquina(casilla)) return 'La ' + ficha + ' juega en una esquina.';
-    return 'La ' + ficha + ' juega en un lado.';
+    if (misAmenazas.length >= 2) return t('describir.creaDos', parametros);
+    if (evitaHorquilla) return t('describir.evitaHorquilla', parametros);
+    if (misAmenazas.length === 1) return t('describir.creaAmenaza', parametros);
+    if (casilla === 4) return t('describir.centro', parametros);
+    if (esEsquina(casilla)) return t('describir.esquina', parametros);
+    return t('describir.lado', parametros);
   }
 
   /* ----------------------------------------------------------
@@ -408,7 +424,8 @@
      (en el juego, Math.random). Se pasa desde fuera para
      poder repetir las pruebas siempre igual.
 
-     - fácil:   casi siempre al azar, así que comete errores
+     - fácil:   casi siempre al azar (la probabilidad de
+                jugar bien está en config.js), así que comete errores
                 (a veces ni gana teniendo la jugada, ni
                 bloquea). De vez en cuando acierta, para
                 que no sea un paseo total.
@@ -433,17 +450,22 @@
       var bloquear = jugadaQueGana(tablero, rivalDe(ficha));
       if (bloquear !== -1) return bloquear;
       // Centro primero, luego esquinas, luego lados.
-      var preferidas = [4, 0, 2, 6, 8, 1, 3, 5, 7].filter(function (i) {
+      var preferidas = preferencia().filter(function (i) {
         return tablero[i] === '';
       });
-      // Entre las dos mejores posiciones disponibles, al azar,
-      // para que no juegue siempre la misma partida.
-      return alAzar(preferidas.slice(0, Math.min(2, preferidas.length)), azar);
+      // Entre las mejores posiciones disponibles (cuántas,
+      // lo dice config.js), al azar, para que no juegue
+      // siempre la misma partida.
+      var opciones = reglasMaquina().medioOpcionesAlAzar || 2;
+      return alAzar(
+        preferidas.slice(0, Math.min(opciones, preferidas.length)), azar);
     }
 
     // Fácil: 1 de cada 4 veces juega «bien» (como el medio),
     // el resto al azar. Así comete errores de verdad.
-    if (azar() < 0.25) {
+    var probabilidadBien = reglasMaquina().facilProbabilidadBien;
+    if (azar() < (typeof probabilidadBien === 'number'
+        ? probabilidadBien : 0.25)) {
       return elegirJugada(tablero, ficha, 'medio', azar);
     }
     return alAzar(libres, azar);
@@ -460,7 +482,7 @@
     mejoresJugadas: mejoresJugadas,
     elegirJugada: elegirJugada,
     // Análisis para Práctica (ver arriba)
-    NOMBRES_CASILLA: NOMBRES_CASILLA,
+    nombreCasilla: nombreCasilla,
     amenazas: amenazas,
     horquillas: horquillas,
     valorJugada: valorJugada,
@@ -469,6 +491,14 @@
     comentarJugada: comentarJugada,
     describirJugada: describirJugada
   };
+
+  // Compatibilidad: los nombres de casilla como lista, en
+  // el idioma elegido en cada momento (no una copia vieja).
+  Object.defineProperty(LogicaTresEnRaya, 'NOMBRES_CASILLA', {
+    get: function () {
+      return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(nombreCasilla);
+    }
+  });
 
   global.LogicaTresEnRaya = LogicaTresEnRaya;
   // Para poder probarla también desde Node, si algún día hace falta.

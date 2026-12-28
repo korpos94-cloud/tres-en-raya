@@ -44,18 +44,29 @@ encaja en el teléfono en vertical y en horizontal.
   Quien abre alterna en cada ronda, porque abrir da ventaja.
 - **Línea ganadora señalada** en el tablero y cartel de fin una
   sola vez por ronda.
-- **Ajustes guardados**: tema, sonidos, volumen, ayuda para
+- **Ajustes guardados**: idioma, tema, sonidos, volumen, ayuda para
   daltonismo y dificultad. La dificultad se bloquea durante cada
-  ronda; el sonido, el tema y la ayuda para daltonismo se pueden
-  cambiar siempre, también en mitad de partida (botón «Ajustes» en
-  la partida).
-- **Accesibilidad**, como en el resto de tus juegos: ayuda para
-  daltonismo (símbolos y bordes además de color: ✓ en la línea
-  ganadora, borde continuo para X y discontinuo para O, turno con
-  símbolo ✕/○ y caja del marcador señalada), casillas con nombre
-  en palabras para lector de pantalla («Casilla central, X»),
-  anuncios de cada jugada y del resultado, foco visible y respeto
-  a «menos movimiento» del teléfono.
+  ronda; el idioma, el sonido, el tema y la ayuda para daltonismo
+  se pueden cambiar siempre, también en mitad de partida (botón
+  «Ajustes» en la partida), sin perder el estado.
+- **Idiomas**: todos los textos viven en `src/idiomas/` (español,
+  inglés, francés, rumano, portugués e italiano), como en el
+  dominó y la base común. El español está completo; los demás
+  están preparados y, mientras no se rellenen, sus textos salen
+  en español (caída al español, sin traducciones inventadas).
+  La primera vez se detecta el idioma del teléfono y el elegido
+  en Ajustes queda guardado.
+- **Accesibilidad**, como en el resto de tus juegos: nada se
+  distingue solo por color (la línea ganadora lleva ✓ y marco
+  grueso siempre, la casilla sugerida ★ y marco discontinuo, el
+  turno símbolo ✕/○ y caja del marcador señalada); ayuda para
+  daltonismo guardada y cambiable en mitad de partida (borde
+  continuo para X y discontinuo para O, también en la caja del
+  turno); casillas con nombre en palabras para lector de
+  pantalla («Casilla central, X»), anuncios de cada jugada y del
+  resultado, carteles con foco en su botón, foco visible y
+  respeto a «menos movimiento» del teléfono (en Práctica, «Ver
+  una partida» empieza en pausa).
 
 ## Cómo está hecho (para aprender)
 
@@ -69,22 +80,31 @@ tres-en-raya/
     ├── css/
     │   ├── base.css      De la base común: menú y temas.
     │   └── juego.css     El tablero, el marcador y la línea ganadora.
+    ├── idiomas/          Los textos, un archivo por idioma:
+    │                     es.js (completo), en.js, fr.js, ro.js,
+    │                     pt.js e it.js (preparados, caída al español).
     └── js/
-        ├── config.js     Nombre del juego y «Cómo se juega».
+        ├── config.js     Identidad y reglas como configuración.
+        ├── idiomas.js    El motor de idiomas, de la base común.
         ├── logica.js     ⭐ Las reglas puras, sin pantalla.
         ├── juego.js      Turnos, marcador y toques en pantalla.
-        ├── ajustes.js    De la base común.
+        ├── practica.js   El apartado Práctica.
+        ├── ajustes.js    De la base común (+ daltonismo).
         ├── sonidos.js    De la base común.
         ├── pantallas.js  De la base común.
-        └── app.js        De la base común, con un ajuste (abajo).
+        └── app.js        De la base común, con ajustes (abajo).
 ```
 
 La idea clave: **las reglas están separadas de la pantalla**
-(`logica.js` no sabe nada de botones). Gracias a eso se pueden
+(`logica.js` no sabe nada de botones) y sus valores (preferencia
+de casillas, cómo juega cada nivel, velocidades de Práctica)
+están como configuración en `config.js`. Gracias a eso se pueden
 probar solas miles de veces sin abrir el juego: las pruebas de la
 tanda (`../pruebas.mjs`) comprueban las 8 líneas ganadoras, el
 empate, que el nivel medio bloquea y aprovecha, que el fácil comete
-errores y que el difícil no pierde en ninguna partida posible.
+errores, que el difícil no pierde en ninguna partida posible, y
+que el idioma se detecta, se guarda y se puede cambiar en mitad
+de partida y de Práctica sin perder el estado.
 
 Los cambios en archivos de la base están en `app.js` (abajo) y el
 apartado Práctica vive en su propio archivo, `practica.js`, que

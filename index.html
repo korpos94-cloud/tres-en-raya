@@ -4,15 +4,18 @@
     <meta charset="UTF-8" />
     <!-- Que encaje en el teléfono sin zoom ni cortes -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Tres en raya</title>
-    <meta name="description" content="Tres en raya: contra la máquina, 1 contra 1 local o en Práctica para aprender, gratis y sin conexión" />
+    <!-- Los textos visibles salen de src/idiomas/ (data-i18n);
+         aquí solo queda el español de arranque, por si el
+         JavaScript tardara en llegar. -->
+    <title data-i18n="juego.titulo">Tres en raya</title>
+    <meta name="description" id="metaDescripcion" content="Tres en raya: contra la máquina, 1 contra 1 local o en Práctica para aprender, gratis y sin conexión" />
 
     <!-- Instalable en el teléfono (PWA) -->
     <link rel="manifest" href="./manifest.json" />
     <meta name="theme-color" content="#1a2980" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Tres en raya" />
+    <meta name="apple-mobile-web-app-title" id="metaTituloApp" content="Tres en raya" />
     <link rel="icon" type="image/svg+xml" sizes="192x192" href="./icons/icon-192.svg" />
     <!-- Pendiente conocido (igual que en el dominó): el icono de
          iPhone (apple-touch-icon) tiene que ser PNG; se añadirá
@@ -26,67 +29,74 @@
     <!-- ============ PANTALLA DE INICIO / MENÚ ============ -->
     <section class="pantalla" id="pantallaMenu">
       <div class="tarjeta">
-        <h1 id="tituloJuego">Tres en raya</h1>
-        <p class="subtitulo" id="subtituloJuego"></p>
+        <h1 id="tituloJuego" data-i18n="juego.titulo"></h1>
+        <p class="subtitulo" id="subtituloJuego" data-i18n="juego.subtitulo"></p>
 
         <div class="botones">
           <button class="boton boton-principal" id="btnJugarMaquina">
-            🤖 Jugador contra máquina
+            <span aria-hidden="true">🤖</span> <span data-i18n="menu.jugarMaquina"></span>
           </button>
 
           <div class="fila-ajuste">
-            <label for="menuDificultad">Dificultad de la máquina</label>
+            <label for="menuDificultad" data-i18n="menu.dificultadMaquina"></label>
             <select id="menuDificultad">
-              <option value="facil">Fácil</option>
-              <option value="medio" selected>Medio</option>
-              <option value="dificil">Difícil</option>
+              <option value="facil" data-i18n="dificultad.facil"></option>
+              <option value="medio" selected data-i18n="dificultad.medio"></option>
+              <option value="dificil" data-i18n="dificultad.dificil"></option>
             </select>
           </div>
 
-          <button class="boton" id="btnJugarLocal">👥 1 contra 1 local</button>
-
-          <!-- Online: bloqueado hasta prepararlo de verdad -->
-          <button class="boton boton-bloqueado" id="btnJugarOnline" disabled>
-            🌐 1 contra 1 online
-            <span class="etiqueta">Próximamente</span>
+          <button class="boton" id="btnJugarLocal">
+            <span aria-hidden="true">👥</span> <span data-i18n="menu.jugarLocal"></span>
           </button>
 
-          <button class="boton" id="btnPractica">🎓 Práctica</button>
+          <!-- Online: bloqueado hasta prepararlo de verdad -->
+          <button class="boton boton-bloqueado" id="btnJugarOnline" disabled
+                  data-i18n-title="menu.proximamente">
+            <span aria-hidden="true">🌐</span> <span data-i18n="menu.jugarOnline"></span>
+            <span class="etiqueta" data-i18n="menu.proximamente"></span>
+          </button>
 
-          <button class="boton" id="btnAjustes">⚙️ Ajustes</button>
-          <button class="boton" id="btnComoSeJuega">❓ Cómo se juega</button>
+          <button class="boton" id="btnPractica">
+            <span aria-hidden="true">🎓</span> <span data-i18n="menu.practica"></span>
+          </button>
+
+          <button class="boton" id="btnAjustes">
+            <span aria-hidden="true">⚙️</span> <span data-i18n="menu.ajustes"></span>
+          </button>
+          <button class="boton" id="btnComoSeJuega">
+            <span aria-hidden="true">❓</span> <span data-i18n="menu.comoSeJuega"></span>
+          </button>
         </div>
       </div>
     </section>
 
-        <!-- ============ PRÁCTICA (apartado para aprender) ============ -->
+    <!-- ============ PRÁCTICA (apartado para aprender) ============ -->
     <section class="pantalla oculta" id="pantallaPractica">
       <div class="tarjeta">
-        <h2>🎓 Práctica</h2>
-        <p class="subtitulo">
-          Aprende a jugar mejor: mira una partida entre máquinas,
-          juega con ayuda y explicaciones, o resuelve situaciones
-          preparadas. El marcador de práctica va aparte.
-        </p>
+        <h2><span aria-hidden="true">🎓</span> <span data-i18n="practicaMenu.titulo"></span></h2>
+        <p class="subtitulo" data-i18n="practicaMenu.subtitulo"></p>
         <div class="botones">
           <button class="boton boton-principal" id="btnPracticaVer">
-            👀 Ver una partida
+            <span aria-hidden="true">👀</span> <span data-i18n="practicaMenu.ver"></span>
           </button>
           <button class="boton" id="btnPracticaAyuda">
-            💡 Jugar con ayuda
+            <span aria-hidden="true">💡</span> <span data-i18n="practicaMenu.ayuda"></span>
           </button>
           <div class="fila-ajuste">
-            <label for="practicaDificultad">Dificultad al jugar con ayuda</label>
+            <label for="practicaDificultad" data-i18n="practicaMenu.dificultadAyuda"></label>
             <select id="practicaDificultad">
-              <option value="facil">Fácil</option>
-              <option value="medio" selected>Medio</option>
-              <option value="dificil">Difícil</option>
+              <option value="facil" data-i18n="dificultad.facil"></option>
+              <option value="medio" selected data-i18n="dificultad.medio"></option>
+              <option value="dificil" data-i18n="dificultad.dificil"></option>
             </select>
           </div>
           <button class="boton" id="btnPracticaSituaciones">
-            🧩 Situaciones para practicar
+            <span aria-hidden="true">🧩</span> <span data-i18n="practicaMenu.situaciones"></span>
           </button>
-          <button class="boton" id="btnVolverPractica">⬅️ Volver</button>
+          <button class="boton" id="btnVolverPractica">
+            <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
+          </button>
         </div>
       </div>
     </section>
@@ -94,39 +104,37 @@
     <!-- Preparar «Ver una partida»: quién empieza y dónde -->
     <section class="pantalla oculta" id="pantallaPracticaVer">
       <div class="tarjeta">
-        <h2>👀 Ver una partida</h2>
-        <p class="subtitulo">
-          Dos máquinas juegan la partida entera, jugada a jugada,
-          y debajo se cuenta lo que pasa. Podrás pausarla, avanzar
-          paso a paso y cambiar la velocidad.
-        </p>
+        <h2><span aria-hidden="true">👀</span> <span data-i18n="practicaVer.titulo"></span></h2>
+        <p class="subtitulo" data-i18n="practicaVer.subtitulo"></p>
         <div class="fila-ajuste">
-          <label for="verEmpieza">Quién empieza</label>
+          <label for="verEmpieza" data-i18n="practicaVer.quienEmpieza"></label>
           <select id="verEmpieza">
-            <option value="X" selected>Máquina X</option>
-            <option value="O">Máquina O</option>
+            <option value="X" selected data-i18n="practicaVer.maquinaX"></option>
+            <option value="O" data-i18n="practicaVer.maquinaO"></option>
           </select>
         </div>
         <div class="fila-ajuste">
-          <label for="verCasillaInicial">Casilla inicial</label>
+          <label for="verCasillaInicial" data-i18n="practicaVer.casillaInicial"></label>
           <select id="verCasillaInicial">
-            <option value="-1" selected>La elige la máquina</option>
-            <option value="0">Superior izquierda</option>
-            <option value="1">Superior central</option>
-            <option value="2">Superior derecha</option>
-            <option value="3">Central izquierda</option>
-            <option value="4">Central</option>
-            <option value="5">Central derecha</option>
-            <option value="6">Inferior izquierda</option>
-            <option value="7">Inferior central</option>
-            <option value="8">Inferior derecha</option>
+            <option value="-1" selected data-i18n="practicaVer.casillaLaElige"></option>
+            <option value="0" data-i18n="casilla.opcion0"></option>
+            <option value="1" data-i18n="casilla.opcion1"></option>
+            <option value="2" data-i18n="casilla.opcion2"></option>
+            <option value="3" data-i18n="casilla.opcion3"></option>
+            <option value="4" data-i18n="casilla.opcion4"></option>
+            <option value="5" data-i18n="casilla.opcion5"></option>
+            <option value="6" data-i18n="casilla.opcion6"></option>
+            <option value="7" data-i18n="casilla.opcion7"></option>
+            <option value="8" data-i18n="casilla.opcion8"></option>
           </select>
         </div>
         <div class="botones">
           <button class="boton boton-principal" id="btnEmpezarVer">
-            ▶️ Empezar la partida
+            <span aria-hidden="true">▶️</span> <span data-i18n="practicaVer.empezar"></span>
           </button>
-          <button class="boton" id="btnVolverPracticaVer">⬅️ Volver</button>
+          <button class="boton" id="btnVolverPracticaVer">
+            <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
+          </button>
         </div>
       </div>
     </section>
@@ -134,15 +142,15 @@
     <!-- Lista de situaciones preparadas -->
     <section class="pantalla oculta" id="pantallaSituaciones">
       <div class="tarjeta">
-        <h2>🧩 Situaciones para practicar</h2>
-        <p class="subtitulo">
-          Posiciones preparadas: te toca con X y tienes una jugada
-          para resolverlas. Al momento te digo si era la mejor y por qué.
-        </p>
-        <!-- Los botones salen de practica.js (SITUACIONES) -->
+        <h2><span aria-hidden="true">🧩</span> <span data-i18n="situaciones.titulo"></span></h2>
+        <p class="subtitulo" data-i18n="situaciones.subtitulo"></p>
+        <!-- Los botones salen de practica.js (SITUACIONES) y
+             sus textos de src/idiomas/ (situacion.N.titulo) -->
         <div class="botones" id="listaSituaciones"></div>
         <div class="botones">
-          <button class="boton" id="btnVolverSituaciones">⬅️ Volver</button>
+          <button class="boton" id="btnVolverSituaciones">
+            <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
+          </button>
         </div>
       </div>
     </section>
@@ -150,63 +158,79 @@
     <!-- ============ AJUSTES ============ -->
     <section class="pantalla oculta" id="pantallaAjustes">
       <div class="tarjeta">
-        <h2>⚙️ Ajustes</h2>
+        <h2><span aria-hidden="true">⚙️</span> <span data-i18n="ajustes.titulo"></span></h2>
         <p class="nota" id="notaBloqueo"></p>
 
         <div class="fila-ajuste">
-          <label for="ajTema">Tema visual</label>
+          <label for="ajIdioma" data-i18n="ajustes.idioma"></label>
+          <!-- Los seis idiomas los pone idiomas.js, cada uno
+               con su nombre en su propio idioma -->
+          <select id="ajIdioma"></select>
+        </div>
+
+        <div class="fila-ajuste">
+          <label for="ajTema" data-i18n="ajustes.tema"></label>
           <select id="ajTema">
-            <option value="clasico">Clásico</option>
-            <option value="oscuro">Oscuro</option>
-            <option value="claro">Claro</option>
+            <option value="clasico" data-i18n="tema.clasico"></option>
+            <option value="oscuro" data-i18n="tema.oscuro"></option>
+            <option value="claro" data-i18n="tema.claro"></option>
           </select>
         </div>
 
         <div class="fila-ajuste">
-          <label for="ajSonido">Sonidos</label>
+          <label for="ajSonido" data-i18n="ajustes.sonidos"></label>
           <input type="checkbox" id="ajSonido" checked />
         </div>
 
         <div class="fila-ajuste">
-          <label for="ajDaltonismo">Ayuda para daltonismo</label>
+          <label for="ajDaltonismo" data-i18n="ajustes.daltonismo"></label>
           <input type="checkbox" id="ajDaltonismo" />
         </div>
 
         <div class="fila-ajuste">
-          <label for="ajVolumen">Volumen</label>
-          <input type="range" id="ajVolumen" min="0" max="100" value="70" />
+          <label for="ajVolumen" data-i18n="ajustes.volumen"></label>
+          <input type="range" id="ajVolumen" min="0" max="100" value="70"
+                 data-i18n-aria-label="ajustes.volumen" />
         </div>
 
         <div class="fila-ajuste">
-          <label for="ajDificultad">Dificultad (regla)</label>
+          <label for="ajDificultad" data-i18n="ajustes.dificultadRegla"></label>
           <select id="ajDificultad">
-            <option value="facil">Fácil</option>
-            <option value="medio" selected>Medio</option>
-            <option value="dificil">Difícil</option>
+            <option value="facil" data-i18n="dificultad.facil"></option>
+            <option value="medio" selected data-i18n="dificultad.medio"></option>
+            <option value="dificil" data-i18n="dificultad.dificil"></option>
           </select>
         </div>
 
-        <button class="boton" id="btnVolverAjustes">⬅️ Volver</button>
+        <button class="boton" id="btnVolverAjustes">
+          <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
+        </button>
       </div>
     </section>
 
     <!-- ============ CÓMO SE JUEGA ============ -->
     <section class="pantalla oculta" id="pantallaComoSeJuega">
       <div class="tarjeta">
-        <h2>❓ Cómo se juega</h2>
-        <!-- Las frases salen de config.js (comoSeJuega) -->
+        <h2><span aria-hidden="true">❓</span> <span data-i18n="comoSeJuega.titulo"></span></h2>
+        <!-- Las frases salen de src/idiomas/ (comoSeJuega.lineaN) -->
         <ul class="lista-reglas" id="listaComoSeJuega"></ul>
-        <button class="boton" id="btnVolverComoSeJuega">⬅️ Volver</button>
+        <button class="boton" id="btnVolverComoSeJuega">
+          <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
+        </button>
       </div>
     </section>
 
     <!-- ============ PARTIDA ============ -->
     <section class="pantalla oculta" id="pantallaJuego">
       <div class="barra-partida">
-        <span id="modoTexto">Partida</span>
+        <span id="modoTexto" data-i18n="partida.titulo"></span>
         <span>
-          <button class="boton boton-pequeno" id="btnAjustesPartida">⚙️ Ajustes</button>
-          <button class="boton boton-pequeno" id="btnSalirPartida">⬅️ Salir</button>
+          <button class="boton boton-pequeno" id="btnAjustesPartida">
+            <span aria-hidden="true">⚙️</span> <span data-i18n="menu.ajustes"></span>
+          </button>
+          <button class="boton boton-pequeno" id="btnSalirPartida">
+            <span aria-hidden="true">⬅️</span> <span data-i18n="comun.salir"></span>
+          </button>
         </span>
       </div>
 
@@ -215,17 +239,17 @@
            turno y botón) se pone junto al tablero. -->
       <div id="tablero">
         <div class="panel-lateral">
-          <div class="marcador" aria-label="Marcador">
+          <div class="marcador" data-i18n-aria-label="marcador.aria">
             <div class="marcador-caja" id="marcadorCajaX">
-              <span class="marcador-nombre" id="marcadorXNombre">Tú (X)</span>
+              <span class="marcador-nombre" id="marcadorXNombre" data-i18n="jugador.tu"></span>
               <span class="marcador-numero" id="marcadorX">0</span>
             </div>
             <div class="marcador-caja">
-              <span class="marcador-nombre" id="marcadorEmpatesNombre">Empates</span>
+              <span class="marcador-nombre" id="marcadorEmpatesNombre" data-i18n="jugador.empates"></span>
               <span class="marcador-numero" id="marcadorEmpates">0</span>
             </div>
             <div class="marcador-caja" id="marcadorCajaO">
-              <span class="marcador-nombre" id="marcadorONombre">Máquina (O)</span>
+              <span class="marcador-nombre" id="marcadorONombre" data-i18n="jugador.maquinaMarcador"></span>
               <span class="marcador-numero" id="marcadorO">0</span>
             </div>
           </div>
@@ -234,68 +258,95 @@
           <!-- Anuncios para lector de pantalla: jugadas y resultado -->
           <p class="solo-lector" id="anuncios" aria-live="polite" aria-atomic="true"></p>
 
-                    <!-- Panel del apartado Práctica: explicación y
+          <!-- Panel del apartado Práctica: explicación y
                botones de ayuda. En partida normal va oculto. -->
           <div id="practicaPanel" class="oculta">
             <p class="practica-texto" id="practicaTexto"></p>
             <div class="practica-botones">
-              <button class="boton boton-pequeno" id="btnSugerir">★ Sugiéreme</button>
-              <button class="boton boton-pequeno" id="btnPorQue">❓ ¿Por qué?</button>
-              <button class="boton boton-pequeno" id="btnPausaVer">⏸️ Pausa</button>
-              <button class="boton boton-pequeno" id="btnPasoVer">⏭️ Paso a paso</button>
-              <button class="boton boton-pequeno" id="btnReintentarSituacion">↺ Reintentar</button>
-              <button class="boton boton-pequeno" id="btnSiguienteSituacion">⏭️ Siguiente situación</button>
-              <button class="boton boton-pequeno" id="btnReiniciarPractica">↺ Reiniciar</button>
+              <button class="boton boton-pequeno" id="btnSugerir">
+                <span aria-hidden="true">★</span> <span data-i18n="practica.sugerir"></span>
+              </button>
+              <button class="boton boton-pequeno" id="btnPorQue">
+                <span aria-hidden="true">❓</span> <span data-i18n="practica.porQue"></span>
+              </button>
+              <button class="boton boton-pequeno" id="btnPausaVer">
+                <span aria-hidden="true" id="iconoPausaVer">⏸️</span> <span id="textoPausaVer" data-i18n="practica.pausa"></span>
+              </button>
+              <button class="boton boton-pequeno" id="btnPasoVer">
+                <span aria-hidden="true">⏭️</span> <span data-i18n="practica.paso"></span>
+              </button>
+              <button class="boton boton-pequeno" id="btnReintentarSituacion">
+                <span aria-hidden="true">↺</span> <span data-i18n="practica.reintentar"></span>
+              </button>
+              <button class="boton boton-pequeno" id="btnSiguienteSituacion">
+                <span aria-hidden="true">⏭️</span> <span data-i18n="practica.siguienteSituacion"></span>
+              </button>
+              <button class="boton boton-pequeno" id="btnReiniciarPractica">
+                <span aria-hidden="true">↺</span> <span data-i18n="practica.reiniciar"></span>
+              </button>
             </div>
             <div class="fila-ajuste" id="filaVelocidadVer">
-              <label for="verVelocidad">Velocidad</label>
+              <label for="verVelocidad" data-i18n="practica.velocidad"></label>
               <select id="verVelocidad">
-                <option value="lenta">Lenta</option>
-                <option value="normal" selected>Normal</option>
-                <option value="rapida">Rápida</option>
+                <option value="lenta" data-i18n="practica.velocidadLenta"></option>
+                <option value="normal" selected data-i18n="practica.velocidadNormal"></option>
+                <option value="rapida" data-i18n="practica.velocidadRapida"></option>
               </select>
             </div>
           </div>
 
           <button class="boton boton-principal oculta" id="btnOtraRonda">
-            🔄 Jugar otra ronda
+            <span aria-hidden="true">🔄</span> <span id="textoOtraRonda" data-i18n="partida.otraRonda"></span>
           </button>
         </div>
 
-        <div class="rejilla" role="group" aria-label="Tablero de tres en raya">
-          <button class="casilla" id="casilla0" aria-label="Casilla superior izquierda, vacía"></button>
-          <button class="casilla" id="casilla1" aria-label="Casilla superior central, vacía"></button>
-          <button class="casilla" id="casilla2" aria-label="Casilla superior derecha, vacía"></button>
-          <button class="casilla" id="casilla3" aria-label="Casilla central izquierda, vacía"></button>
-          <button class="casilla" id="casilla4" aria-label="Casilla central, vacía"></button>
-          <button class="casilla" id="casilla5" aria-label="Casilla central derecha, vacía"></button>
-          <button class="casilla" id="casilla6" aria-label="Casilla inferior izquierda, vacía"></button>
-          <button class="casilla" id="casilla7" aria-label="Casilla inferior central, vacía"></button>
-          <button class="casilla" id="casilla8" aria-label="Casilla inferior derecha, vacía"></button>
+        <!-- Cada casilla recibe su nombre para lector de
+             pantalla desde juego.js/practica.js, en el idioma
+             elegido («Casilla central, vacía») -->
+        <div class="rejilla" role="group" data-i18n-aria-label="tablero.aria">
+          <button class="casilla" id="casilla0"></button>
+          <button class="casilla" id="casilla1"></button>
+          <button class="casilla" id="casilla2"></button>
+          <button class="casilla" id="casilla3"></button>
+          <button class="casilla" id="casilla4"></button>
+          <button class="casilla" id="casilla5"></button>
+          <button class="casilla" id="casilla6"></button>
+          <button class="casilla" id="casilla7"></button>
+          <button class="casilla" id="casilla8"></button>
         </div>
       </div>
     </section>
 
     <!-- Cartel que se muestra una sola vez (fin de partida…) -->
     <div class="velo oculta" id="cartel">
-      <div class="tarjeta cartel-tarjeta">
+      <div class="tarjeta cartel-tarjeta" role="dialog" aria-modal="true"
+           aria-labelledby="cartelTitulo" aria-describedby="cartelTexto">
         <h2 id="cartelTitulo"></h2>
         <p id="cartelTexto"></p>
-        <button class="boton boton-principal" id="btnCerrarCartel">Vale</button>
+        <button class="boton boton-principal" id="btnCerrarCartel" data-i18n="comun.vale"></button>
       </div>
     </div>
 
     <!-- «Pasa el teléfono» para el 1 contra 1 local -->
     <div class="velo oculta" id="pasarTelefono">
-      <div class="tarjeta cartel-tarjeta">
-        <h2 id="pasarTexto">Pasa el teléfono</h2>
-        <button class="boton boton-principal" id="btnPasarListo">Ya estoy, ¡a jugar!</button>
+      <div class="tarjeta cartel-tarjeta" role="dialog" aria-modal="true"
+           aria-labelledby="pasarTexto">
+        <h2 id="pasarTexto" data-i18n="pasarTelefono.titulo"></h2>
+        <button class="boton boton-principal" id="btnPasarListo" data-i18n="pasarTelefono.listo"></button>
       </div>
     </div>
 
-    <!-- Orden importante: primero la ficha, luego la base,
-         luego tu juego y por último el que lo conecta todo -->
+    <!-- Orden importante: primero la ficha y los idiomas,
+         luego la base, luego tu juego y por último el que
+         lo conecta todo -->
     <script src="src/js/config.js"></script>
+    <script src="src/idiomas/es.js"></script>
+    <script src="src/idiomas/en.js"></script>
+    <script src="src/idiomas/fr.js"></script>
+    <script src="src/idiomas/ro.js"></script>
+    <script src="src/idiomas/pt.js"></script>
+    <script src="src/idiomas/it.js"></script>
+    <script src="src/js/idiomas.js"></script>
     <script src="src/js/ajustes.js"></script>
     <script src="src/js/sonidos.js"></script>
     <script src="src/js/pantallas.js"></script>

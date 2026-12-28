@@ -10,6 +10,11 @@
    También están los carteles que se muestran UNA SOLA VEZ
    (como el de fin de mano del dominó): cartelUnaVez() lleva
    la cuenta de los ya enseñados para no repetirlos.
+
+   Los textos salen del idioma elegido (src/idiomas/), nunca
+   escritos aquí sueltos. Al enseñar un cartel, el foco va a
+   su botón para que el lector de pantalla lo anuncie y se
+   pueda cerrar con teclado.
    ============================================================ */
 
 (function () {
@@ -33,6 +38,8 @@
     document.getElementById('cartelTitulo').textContent = titulo;
     document.getElementById('cartelTexto').textContent = texto;
     document.getElementById('cartel').classList.remove('oculta');
+    var boton = document.getElementById('btnCerrarCartel');
+    if (boton && typeof boton.focus === 'function') boton.focus();
     return true;
   }
 
@@ -52,9 +59,11 @@
   // jugador no vea lo que no debe. Al tocar, sigue el juego.
   function pasarTelefono(nombreJugador, alContinuar) {
     document.getElementById('pasarTexto').textContent =
-      'Pasa el teléfono a ' + nombreJugador;
+      window.Idiomas.t('pasarTelefono.texto', { jugador: nombreJugador });
     var pantalla = document.getElementById('pasarTelefono');
     pantalla.classList.remove('oculta');
+    var boton = document.getElementById('btnPasarListo');
+    if (boton && typeof boton.focus === 'function') boton.focus();
 
     document.getElementById('btnPasarListo').onclick = function () {
       pantalla.classList.add('oculta');

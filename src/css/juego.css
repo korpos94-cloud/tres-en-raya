@@ -99,12 +99,25 @@
   color: #f59e0b;
 }
 
-/* La línea ganadora, bien señalada */
+/* La línea ganadora, bien señalada: color, marco grueso
+   y ✓, para no depender solo del color nunca (con la
+   ayuda para daltonismo se refuerza igual, abajo) */
 .casilla.ganadora {
   background: var(--principal);
   color: var(--principal-texto);
   border-color: transparent;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  outline: 4px solid var(--texto);
+  outline-offset: -9px;
+}
+
+.casilla.ganadora::after {
+  content: "✓";
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
 }
 
 #btnOtraRonda {
