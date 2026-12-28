@@ -1,0 +1,205 @@
+/* ============================================================
+   juego.css — EL ASPECTO DEL TRES EN RAYA
+   ------------------------------------------------------------
+   Solo los estilos de este juego, usando las variables de
+   tema de base.css (--principal, --tarjeta, --texto…) para
+   que el tablero cambie de tema junto con el menú.
+
+   El tablero es un cuadrado que se adapta solo: en vertical
+   manda el ancho del teléfono; en horizontal manda el alto,
+   para que nunca se corte por arriba o por abajo.
+   ============================================================ */
+
+/* --- Marcador: tres cajitas (X, empates, O) --- */
+.marcador {
+  display: flex;
+  gap: 10px;
+  width: min(92vw, 420px);
+}
+
+.marcador-caja {
+  flex: 1;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.marcador-nombre {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marcador-numero {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.turno {
+  font-size: 1.1rem;
+  font-weight: 600;
+  min-height: 1.4em; /* que el tablero no salte al cambiar el texto */
+  text-align: center;
+}
+
+/* --- El tablero de 3 × 3 ---
+   El tamaño es el menor de tres límites: casi todo el ancho,
+   un máximo cómodo, y lo que deja el alto de la pantalla
+   después de la barra, el marcador y el turno. Así encaja
+   en vertical y en horizontal sin cortes. */
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
+  width: min(92vw, 420px, calc(100dvh - 300px));
+  height: min(92vw, 420px, calc(100dvh - 300px));
+  min-width: 240px;
+  min-height: 240px;
+}
+
+.casilla {
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  font-size: clamp(2rem, 12vw, 3.4rem);
+  font-weight: 800;
+  cursor: pointer;
+  /* Que el toque se note al momento, sin esperar al zoom */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.casilla:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.casilla:disabled {
+  cursor: default;
+  /* Las fichas puestas se ven a plena luz aunque la
+     casilla esté bloqueada (los navegadores apagan los
+     botones desactivados si no se les dice lo contrario). */
+  opacity: 1;
+  color: var(--texto);
+}
+
+.casilla.ficha-x {
+  color: var(--principal);
+}
+
+.casilla.ficha-o {
+  color: #f59e0b;
+}
+
+/* La línea ganadora, bien señalada */
+.casilla.ganadora {
+  background: var(--principal);
+  color: var(--principal-texto);
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+#btnOtraRonda {
+  width: min(92vw, 420px);
+}
+
+/* --- Horizontal (teléfono tumbado) ---
+   Tablero a un lado, marcador y turno al otro: en horizontal
+   el alto es poco, así que el cuadrado se mide por el alto
+   disponible y lo demás va en columna junto a él. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #tablero {
+    flex-direction: row;
+    gap: 20px;
+  }
+
+  .panel-lateral {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: 300px;
+  }
+
+  .marcador {
+    width: min(42vw, 300px);
+  }
+
+  .rejilla {
+    width: min(calc(92dvh - 90px), 420px);
+    height: min(calc(92dvh - 90px), 420px);
+    min-width: 200px;
+    min-height: 200px;
+  }
+
+  .casilla {
+    font-size: clamp(1.6rem, 10dvh, 3rem);
+  }
+
+  #btnOtraRonda {
+    width: min(42vw, 300px);
+  }
+}
+
+/* En vertical el panel lateral no estorba: sus piezas se
+   apilan como parte de la columna normal. */
+@media (orientation: portrait), (min-height: 501px) {
+  .panel-lateral {
+    display: contents;
+  }
+
+  /* En vertical: marcador, turno, tablero y botón, en ese orden */
+  .marcador { order: 1; }
+  .turno { order: 2; }
+  .rejilla { order: 3; }
+  #btnOtraRonda { order: 4; }
+}
+
+/* --- Turno señalado en el marcador --- */
+.marcador-caja.activa {
+  border: 3px solid var(--principal);
+}
+
+/* --- Ayuda para daltonismo ---
+   Nada se distingue solo por color: X y O llevan además
+   borde continuo / discontinuo, la línea ganadora lleva
+   ✓ y marco grueso, y la caja del turno cambia de borde
+   según sea X (continuo) u O (discontinuo). */
+[data-daltonismo="si"] .casilla.ficha-x {
+  border: 4px solid var(--principal);
+}
+
+[data-daltonismo="si"] .casilla.ficha-o {
+  border: 4px dashed #f59e0b;
+}
+
+[data-daltonismo="si"] .casilla.ganadora {
+  outline: 4px solid var(--texto);
+  outline-offset: -9px;
+  position: relative;
+}
+
+[data-daltonismo="si"] .casilla.ganadora::after {
+  content: "✓";
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+[data-daltonismo="si"] .marcador-caja.activa-x {
+  border: 4px solid var(--principal);
+}
+
+[data-daltonismo="si"] .marcador-caja.activa-o {
+  border: 4px dashed #f59e0b;
+}

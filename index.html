@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="clasico" data-daltonismo="no">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Que encaje en el teléfono sin zoom ni cortes -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Tres en raya</title>
+    <meta name="description" content="Tres en raya: contra la máquina o 1 contra 1 local, gratis y sin conexión" />
+
+    <!-- Instalable en el teléfono (PWA) -->
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#1a2980" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tres en raya" />
+    <link rel="icon" type="image/svg+xml" sizes="192x192" href="./icons/icon-192.svg" />
+    <!-- Pendiente conocido (igual que en el dominó): el icono de
+         iPhone (apple-touch-icon) tiene que ser PNG; se añadirá
+         cuando haya una vía de subida binaria. -->
+
+    <!-- Estilos: base.css es de la base común, juego.css es tuyo -->
+    <link rel="stylesheet" href="src/css/base.css" />
+    <link rel="stylesheet" href="src/css/juego.css" />
+  </head>
+  <body>
+    <!-- ============ PANTALLA DE INICIO / MENÚ ============ -->
+    <section class="pantalla" id="pantallaMenu">
+      <div class="tarjeta">
+        <h1 id="tituloJuego">Tres en raya</h1>
+        <p class="subtitulo" id="subtituloJuego"></p>
+
+        <div class="botones">
+          <button class="boton boton-principal" id="btnJugarMaquina">
+            🤖 Jugador contra máquina
+          </button>
+
+          <div class="fila-ajuste">
+            <label for="menuDificultad">Dificultad de la máquina</label>
+            <select id="menuDificultad">
+              <option value="facil">Fácil</option>
+              <option value="medio" selected>Medio</option>
+              <option value="dificil">Difícil</option>
+            </select>
+          </div>
+
+          <button class="boton" id="btnJugarLocal">👥 1 contra 1 local</button>
+
+          <!-- Online: bloqueado hasta prepararlo de verdad -->
+          <button class="boton boton-bloqueado" id="btnJugarOnline" disabled>
+            🌐 1 contra 1 online
+            <span class="etiqueta">Próximamente</span>
+          </button>
+
+          <button class="boton" id="btnAjustes">⚙️ Ajustes</button>
+          <button class="boton" id="btnComoSeJuega">❓ Cómo se juega</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AJUSTES ============ -->
+    <section class="pantalla oculta" id="pantallaAjustes">
+      <div class="tarjeta">
+        <h2>⚙️ Ajustes</h2>
+        <p class="nota" id="notaBloqueo"></p>
+
+        <div class="fila-ajuste">
+          <label for="ajTema">Tema visual</label>
+          <select id="ajTema">
+            <option value="clasico">Clásico</option>
+            <option value="oscuro">Oscuro</option>
+            <option value="claro">Claro</option>
+          </select>
+        </div>
+
+        <div class="fila-ajuste">
+          <label for="ajSonido">Sonidos</label>
+          <input type="checkbox" id="ajSonido" checked />
+        </div>
+
+        <div class="fila-ajuste">
+          <label for="ajDaltonismo">Ayuda para daltonismo</label>
+          <input type="checkbox" id="ajDaltonismo" />
+        </div>
+
+        <div class="fila-ajuste">
+          <label for="ajVolumen">Volumen</label>
+          <input type="range" id="ajVolumen" min="0" max="100" value="70" />
+        </div>
+
+        <div class="fila-ajuste">
+          <label for="ajDificultad">Dificultad (regla)</label>
+          <select id="ajDificultad">
+            <option value="facil">Fácil</option>
+            <option value="medio" selected>Medio</option>
+            <option value="dificil">Difícil</option>
+          </select>
+        </div>
+
+        <button class="boton" id="btnVolverAjustes">⬅️ Volver</button>
+      </div>
+    </section>
+
+    <!-- ============ CÓMO SE JUEGA ============ -->
+    <section class="pantalla oculta" id="pantallaComoSeJuega">
+      <div class="tarjeta">
+        <h2>❓ Cómo se juega</h2>
+        <!-- Las frases salen de config.js (comoSeJuega) -->
+        <ul class="lista-reglas" id="listaComoSeJuega"></ul>
+        <button class="boton" id="btnVolverComoSeJuega">⬅️ Volver</button>
+      </div>
+    </section>
+
+    <!-- ============ PARTIDA ============ -->
+    <section class="pantalla oculta" id="pantallaJuego">
+      <div class="barra-partida">
+        <span id="modoTexto">Partida</span>
+        <span>
+          <button class="boton boton-pequeno" id="btnAjustesPartida">⚙️ Ajustes</button>
+          <button class="boton boton-pequeno" id="btnSalirPartida">⬅️ Salir</button>
+        </span>
+      </div>
+
+      <!-- El tablero del tres en raya. En vertical va todo en
+           columna; en horizontal, el panel lateral (marcador,
+           turno y botón) se pone junto al tablero. -->
+      <div id="tablero">
+        <div class="panel-lateral">
+          <div class="marcador" aria-label="Marcador">
+            <div class="marcador-caja" id="marcadorCajaX">
+              <span class="marcador-nombre" id="marcadorXNombre">Tú (X)</span>
+              <span class="marcador-numero" id="marcadorX">0</span>
+            </div>
+            <div class="marcador-caja">
+              <span class="marcador-nombre">Empates</span>
+              <span class="marcador-numero" id="marcadorEmpates">0</span>
+            </div>
+            <div class="marcador-caja" id="marcadorCajaO">
+              <span class="marcador-nombre" id="marcadorONombre">Máquina (O)</span>
+              <span class="marcador-numero" id="marcadorO">0</span>
+            </div>
+          </div>
+
+          <p class="turno" id="turnoTexto"></p>
+          <!-- Anuncios para lector de pantalla: jugadas y resultado -->
+          <p class="solo-lector" id="anuncios" aria-live="polite" aria-atomic="true"></p>
+
+          <button class="boton boton-principal oculta" id="btnOtraRonda">
+            🔄 Jugar otra ronda
+          </button>
+        </div>
+
+        <div class="rejilla" role="group" aria-label="Tablero de tres en raya">
+          <button class="casilla" id="casilla0" aria-label="Casilla superior izquierda, vacía"></button>
+          <button class="casilla" id="casilla1" aria-label="Casilla superior central, vacía"></button>
+          <button class="casilla" id="casilla2" aria-label="Casilla superior derecha, vacía"></button>
+          <button class="casilla" id="casilla3" aria-label="Casilla central izquierda, vacía"></button>
+          <button class="casilla" id="casilla4" aria-label="Casilla central, vacía"></button>
+          <button class="casilla" id="casilla5" aria-label="Casilla central derecha, vacía"></button>
+          <button class="casilla" id="casilla6" aria-label="Casilla inferior izquierda, vacía"></button>
+          <button class="casilla" id="casilla7" aria-label="Casilla inferior central, vacía"></button>
+          <button class="casilla" id="casilla8" aria-label="Casilla inferior derecha, vacía"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cartel que se muestra una sola vez (fin de partida…) -->
+    <div class="velo oculta" id="cartel">
+      <div class="tarjeta cartel-tarjeta">
+        <h2 id="cartelTitulo"></h2>
+        <p id="cartelTexto"></p>
+        <button class="boton boton-principal" id="btnCerrarCartel">Vale</button>
+      </div>
+    </div>
+
+    <!-- «Pasa el teléfono» para el 1 contra 1 local -->
+    <div class="velo oculta" id="pasarTelefono">
+      <div class="tarjeta cartel-tarjeta">
+        <h2 id="pasarTexto">Pasa el teléfono</h2>
+        <button class="boton boton-principal" id="btnPasarListo">Ya estoy, ¡a jugar!</button>
+      </div>
+    </div>
+
+    <!-- Orden importante: primero la ficha, luego la base,
+         luego tu juego y por último el que lo conecta todo -->
+    <script src="src/js/config.js"></script>
+    <script src="src/js/ajustes.js"></script>
+    <script src="src/js/sonidos.js"></script>
+    <script src="src/js/pantallas.js"></script>
+    <script src="src/js/logica.js"></script>
+    <script src="src/js/juego.js"></script>
+    <script src="src/js/app.js"></script>
+  </body>
+</html>

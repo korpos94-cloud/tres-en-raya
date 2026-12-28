@@ -1,0 +1,89 @@
+/* ============================================================
+   service-worker.js — JUGAR SIN CONEXIÓN
+   ------------------------------------------------------------
+   Guarda una copia del juego en el teléfono. La primera vez
+   se descarga; después abre al instante y sin internet.
+
+   ⚠️ AL CREAR UN JUEGO NUEVO, cambia el nombre de la caché
+   (tres-en-raya → el nombre de tu juego). Y CADA VEZ que subas
+   una versión nueva, sube el número (v1 → v2): si no, los
+   teléfonos seguirán usando la copia vieja guardada. Es la
+   lección aprendida con el dominó: la versión nueva tiene
+   que llegar ENTERA, nunca mezclada con archivos viejos.
+   ============================================================ */
+
+const CACHE_NAME = 'tres-en-raya-cache-v1';
+
+// Todos los archivos del juego. Si añades un archivo nuevo
+// (un css, un js, una imagen), añádelo también a esta lista,
+// o no estará disponible sin conexión.
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icons/icon-192.svg',
+  './icons/icon-512.svg',
+  './icons/maskable-512.svg',
+  './src/css/base.css',
+  './src/css/juego.css',
+  './src/js/config.js',
+  './src/js/ajustes.js',
+  './src/js/sonidos.js',
+  './src/js/pantallas.js',
+  './src/js/logica.js',
+  './src/js/juego.js',
+  './src/js/app.js'
+];
+
+// Instalación: guardar todos los archivos de golpe. Si uno
+// falla, la instalación entera falla y se reintenta en la
+// próxima visita (mejor eso que quedarse con media versión).
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .then(() => self.skipWaiting())
+  );
+});
+
+// Activación: borrar las cachés viejas DE ESTE JUEGO solo.
+// El origen (p. ej. github.io) se comparte con otros
+// proyectos y no hay que borrar las suyas.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((cacheNames) => Promise.all(
+        cacheNames.map((cacheName) => {
+          if (cacheName.startsWith('tres-en-raya-cache-') && cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+// Peticiones: primero la copia guardada (rápido y sin red).
+// Sin actualizar en segundo plano, para no mezclar archivos
+// de dos versiones.
+self.addEventListener('fetch', (event) => {
+  if (!event.request.url.startsWith('http')) return;
+
+  event.respondWith(
+    // ignoreSearch: los atajos (?action=...) casan con el
+    // index.html guardado también sin conexión.
+    caches.match(event.request, { ignoreSearch: true })
+      .then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+
+        if (event.request.mode === 'navigate') {
+          return caches.match('./index.html', { ignoreSearch: true })
+            .then((shell) => shell || fetch(event.request));
+        }
+
+        return fetch(event.request).catch(() =>
+          new Response('Sin conexión', { status: 503, statusText: 'Service Unavailable' })
+        );
+      })
+  );
+});
