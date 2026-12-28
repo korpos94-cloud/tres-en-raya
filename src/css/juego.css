@@ -203,3 +203,109 @@
 [data-daltonismo="si"] .marcador-caja.activa-o {
   border: 4px dashed #f59e0b;
 }
+
+/* --- Apartado Práctica ---
+   Panel bajo el tablero (en horizontal, en la columna
+   lateral): explicación en palabras sencillas y botones
+   de ayuda. La casilla sugerida lleva ★ además de color,
+   para no depender solo del color nunca. */
+#practicaPanel {
+  width: min(92vw, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.practica-texto {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 10px 12px;
+  line-height: 1.45;
+  min-height: 3.2em; /* que el tablero no salte al cambiar el texto */
+  text-align: left;
+}
+
+.practica-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.practica-botones .boton {
+  flex: 1 1 40%;
+  width: auto;
+}
+
+.practica-botones .boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#filaVelocidadVer {
+  border-bottom: none;
+  padding: 0;
+}
+
+/* Casilla sugerida: marco discontinuo y ★ en la esquina */
+.casilla {
+  position: relative;
+}
+
+.casilla.sugerida {
+  outline: 4px dashed var(--principal);
+  outline-offset: -8px;
+}
+
+.casilla.sugerida::after {
+  content: "★";
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--principal);
+}
+
+/* Con la ayuda para daltonismo, la ★ se refuerza con el
+   color del texto y marco más grueso */
+[data-daltonismo="si"] .casilla.sugerida {
+  outline: 5px dashed var(--texto);
+}
+
+[data-daltonismo="si"] .casilla.sugerida::after {
+  color: var(--texto);
+}
+
+/* En vertical, con el panel de práctica el tablero se
+   encoge un poco para que quepa todo sin cortes */
+@media (orientation: portrait), (min-height: 501px) {
+  #practicaPanel { order: 4; }
+  #btnOtraRonda { order: 5; }
+
+  .con-practica .rejilla {
+    width: min(92vw, 420px, calc(100dvh - 500px));
+    height: min(92vw, 420px, calc(100dvh - 500px));
+    min-width: 180px;
+    min-height: 180px;
+  }
+}
+
+/* En horizontal el panel va en la columna lateral; si no
+   cabe entero, esa columna hace scroll por dentro */
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel-lateral {
+    max-height: 100%;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  #practicaPanel {
+    width: min(42vw, 300px);
+  }
+
+  .practica-texto {
+    min-height: 0;
+    font-size: 0.95rem;
+  }
+}

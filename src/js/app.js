@@ -19,6 +19,7 @@
 
   var partidaEnCurso = false;
   var enPartida = false; // hay pantalla de partida (también entre rondas)
+  var enPractica = false; // la partida actual es del apartado Práctica
   // En el tres en raya una partida es una serie de rondas y
   // cada ronda terminada enseña su cartel una sola vez: por
   // eso la clave lleva el número de ronda.
@@ -50,11 +51,15 @@
     $('ajVolumen').value = Math.round(a.volumen * 100);
     $('ajDificultad').value = a.dificultad;
     $('menuDificultad').value = a.dificultad;
+    if ($('practicaDificultad')) $('practicaDificultad').value = a.dificultad;
 
     // Las reglas se bloquean durante la partida; el sonido
     // y el tema se pueden tocar siempre.
     $('ajDificultad').disabled = partidaEnCurso;
     $('menuDificultad').disabled = partidaEnCurso;
+    if ($('practicaDificultad')) {
+      $('practicaDificultad').disabled = partidaEnCurso;
+    }
     $('notaBloqueo').textContent = partidaEnCurso
       ? 'La dificultad está bloqueada mientras hay partida en curso.'
       : '';
@@ -72,6 +77,7 @@
   function empezarPartida(modo) {
     partidaEnCurso = true;
     enPartida = true;
+    enPractica = false;
     window.Pantallas.reiniciarCarteles();
     window.Pantallas.mostrar('pantallaJuego');
     pintarAjustes();
@@ -96,12 +102,42 @@
     });
   }
 
+  // --- Práctica: mismo tablero, marcador aparte ---
+  function empezarPractica(tipo, opciones) {
+    enPartida = true;
+    enPractica = true;
+    // La dificultad solo se bloquea durante cada ronda de
+    // «Jugar con ayuda» (avisos.nuevaRonda); ver una partida
+    // o resolver situaciones no bloquea nada.
+    partidaEnCurso = false;
+    window.Pantallas.reiniciarCarteles();
+    window.Pantallas.mostrar('pantallaJuego');
+    pintarAjustes();
+
+    window.Practica.iniciar(tipo, window.Ajustes.obtener(), {
+      nuevaRonda: function () {
+        partidaEnCurso = true;
+        pintarAjustes();
+      },
+      // Fin de ronda de práctica: se desbloquea la dificultad
+      // sin cartel, para que el comentario se quede a la vista
+      finRonda: function () {
+        partidaEnCurso = false;
+        pintarAjustes();
+      },
+      salir: salirAlMenu
+    }, opciones || {});
+  }
+
   function salirAlMenu() {
     window.Juego.detener();
+    if (window.Practica) window.Practica.detener();
     partidaEnCurso = false;
     enPartida = false;
     pintarAjustes();
-    window.Pantallas.mostrar('pantallaMenu');
+    // Desde Práctica se vuelve a su apartado, no al menú
+    window.Pantallas.mostrar(enPractica ? 'pantallaPractica' : 'pantallaMenu');
+    enPractica = false;
   }
 
   // --- Arranque ---
@@ -127,6 +163,44 @@
     // Botones del menú
     $('btnJugarMaquina').onclick = function () { empezarPartida('maquina'); };
     $('btnJugarLocal').onclick = function () { empezarPartida('local'); };
+    $('btnPractica').onclick = function () {
+      window.Pantallas.mostrar('pantallaPractica');
+    };
+    $('btnVolverPractica').onclick = function () {
+      window.Pantallas.mostrar('pantallaMenu');
+    };
+    $('btnPracticaVer').onclick = function () {
+      window.Pantallas.mostrar('pantallaPracticaVer');
+    };
+    $('btnVolverPracticaVer').onclick = function () {
+      window.Pantallas.mostrar('pantallaPractica');
+    };
+    $('btnEmpezarVer').onclick = function () {
+      empezarPractica('ver', {
+        empieza: $('verEmpieza').value,
+        casillaInicial: parseInt($('verCasillaInicial').value, 10)
+      });
+    };
+    $('btnPracticaAyuda').onclick = function () {
+      empezarPractica('ayuda', {});
+    };
+    $('btnPracticaSituaciones').onclick = function () {
+      window.Pantallas.mostrar('pantallaSituaciones');
+    };
+    $('btnVolverSituaciones').onclick = function () {
+      window.Pantallas.mostrar('pantallaPractica');
+    };
+    // Lista de situaciones: un botón por posición preparada
+    var listaSituaciones = $('listaSituaciones');
+    window.Practica.SITUACIONES.forEach(function (situacion, indice) {
+      var boton = document.createElement('button');
+      boton.className = 'boton';
+      boton.textContent = (indice + 1) + '. ' + situacion.titulo;
+      boton.onclick = function () {
+        empezarPractica('situacion', { indice: indice });
+      };
+      listaSituaciones.appendChild(boton);
+    });
     // El botón online queda bloqueado «Próximamente» hasta que
     // se prepare de verdad (servidor, cuentas: decisiones tuyas).
     $('btnAjustes').onclick = function () { window.Pantallas.mostrar('pantallaAjustes'); };
@@ -147,6 +221,7 @@
     $('ajVolumen').onchange = function () { cambiarAjuste('volumen', this.value / 100); };
     $('ajDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
     $('menuDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
+    $('practicaDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
   }
 
   // Service worker: guarda el juego en el teléfono para poder

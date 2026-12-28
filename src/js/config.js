@@ -13,7 +13,7 @@ window.CONFIG_JUEGO = {
 
   titulo: 'Tres en raya',
 
-  subtitulo: 'Haz una línea de tres antes que tu rival: en fila, en columna o en diagonal. Contra la máquina o contra alguien en el mismo teléfono.',
+  subtitulo: 'Haz una línea de tres antes que tu rival: en fila, en columna o en diagonal. Contra la máquina, contra alguien en el mismo teléfono, o en Práctica para aprender.',
 
   comoSeJuega: [
     'El tablero tiene nueve casillas. Tú eres la X y la máquina (o el Jugador 2) es la O.',
@@ -23,6 +23,7 @@ window.CONFIG_JUEGO = {
     'El marcador suma las victorias y los empates de cada ronda. Quien abre alterna en cada ronda, porque abrir da ventaja.',
     'Niveles de la máquina: fácil comete errores, medio bloquea y aprovecha sus ocasiones, y difícil no pierde nunca (lo mejor contra ella es empatar).',
     'La dificultad no se puede cambiar a mitad de ronda; el sonido, el tema y la ayuda para daltonismo, sí.',
-    'En Ajustes, la «Ayuda para daltonismo» marca la línea ganadora con ✓ y borde grueso, distingue X y O también por el borde de la casilla y señala de quién es el turno con símbolo, para no depender solo del color.'
+    'En Ajustes, la «Ayuda para daltonismo» marca la línea ganadora con ✓ y borde grueso, distingue X y O también por el borde de la casilla y señala de quién es el turno con símbolo, para no depender solo del color.',
+    'En «Práctica» puedes ver una partida entre dos máquinas jugada a jugada, jugar con ayuda (te sugiere la mejor casilla con ★ y te explica por qué) y resolver situaciones preparadas. Su marcador va aparte del de las partidas normales.'
   ]
 };

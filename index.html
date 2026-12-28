@@ -5,7 +5,7 @@
     <!-- Que encaje en el teléfono sin zoom ni cortes -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Tres en raya</title>
-    <meta name="description" content="Tres en raya: contra la máquina o 1 contra 1 local, gratis y sin conexión" />
+    <meta name="description" content="Tres en raya: contra la máquina, 1 contra 1 local o en Práctica para aprender, gratis y sin conexión" />
 
     <!-- Instalable en el teléfono (PWA) -->
     <link rel="manifest" href="./manifest.json" />
@@ -51,8 +51,98 @@
             <span class="etiqueta">Próximamente</span>
           </button>
 
+          <button class="boton" id="btnPractica">🎓 Práctica</button>
+
           <button class="boton" id="btnAjustes">⚙️ Ajustes</button>
           <button class="boton" id="btnComoSeJuega">❓ Cómo se juega</button>
+        </div>
+      </div>
+    </section>
+
+        <!-- ============ PRÁCTICA (apartado para aprender) ============ -->
+    <section class="pantalla oculta" id="pantallaPractica">
+      <div class="tarjeta">
+        <h2>🎓 Práctica</h2>
+        <p class="subtitulo">
+          Aprende a jugar mejor: mira una partida entre máquinas,
+          juega con ayuda y explicaciones, o resuelve situaciones
+          preparadas. El marcador de práctica va aparte.
+        </p>
+        <div class="botones">
+          <button class="boton boton-principal" id="btnPracticaVer">
+            👀 Ver una partida
+          </button>
+          <button class="boton" id="btnPracticaAyuda">
+            💡 Jugar con ayuda
+          </button>
+          <div class="fila-ajuste">
+            <label for="practicaDificultad">Dificultad al jugar con ayuda</label>
+            <select id="practicaDificultad">
+              <option value="facil">Fácil</option>
+              <option value="medio" selected>Medio</option>
+              <option value="dificil">Difícil</option>
+            </select>
+          </div>
+          <button class="boton" id="btnPracticaSituaciones">
+            🧩 Situaciones para practicar
+          </button>
+          <button class="boton" id="btnVolverPractica">⬅️ Volver</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preparar «Ver una partida»: quién empieza y dónde -->
+    <section class="pantalla oculta" id="pantallaPracticaVer">
+      <div class="tarjeta">
+        <h2>👀 Ver una partida</h2>
+        <p class="subtitulo">
+          Dos máquinas juegan la partida entera, jugada a jugada,
+          y debajo se cuenta lo que pasa. Podrás pausarla, avanzar
+          paso a paso y cambiar la velocidad.
+        </p>
+        <div class="fila-ajuste">
+          <label for="verEmpieza">Quién empieza</label>
+          <select id="verEmpieza">
+            <option value="X" selected>Máquina X</option>
+            <option value="O">Máquina O</option>
+          </select>
+        </div>
+        <div class="fila-ajuste">
+          <label for="verCasillaInicial">Casilla inicial</label>
+          <select id="verCasillaInicial">
+            <option value="-1" selected>La elige la máquina</option>
+            <option value="0">Superior izquierda</option>
+            <option value="1">Superior central</option>
+            <option value="2">Superior derecha</option>
+            <option value="3">Central izquierda</option>
+            <option value="4">Central</option>
+            <option value="5">Central derecha</option>
+            <option value="6">Inferior izquierda</option>
+            <option value="7">Inferior central</option>
+            <option value="8">Inferior derecha</option>
+          </select>
+        </div>
+        <div class="botones">
+          <button class="boton boton-principal" id="btnEmpezarVer">
+            ▶️ Empezar la partida
+          </button>
+          <button class="boton" id="btnVolverPracticaVer">⬅️ Volver</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lista de situaciones preparadas -->
+    <section class="pantalla oculta" id="pantallaSituaciones">
+      <div class="tarjeta">
+        <h2>🧩 Situaciones para practicar</h2>
+        <p class="subtitulo">
+          Posiciones preparadas: te toca con X y tienes una jugada
+          para resolverlas. Al momento te digo si era la mejor y por qué.
+        </p>
+        <!-- Los botones salen de practica.js (SITUACIONES) -->
+        <div class="botones" id="listaSituaciones"></div>
+        <div class="botones">
+          <button class="boton" id="btnVolverSituaciones">⬅️ Volver</button>
         </div>
       </div>
     </section>
@@ -131,7 +221,7 @@
               <span class="marcador-numero" id="marcadorX">0</span>
             </div>
             <div class="marcador-caja">
-              <span class="marcador-nombre">Empates</span>
+              <span class="marcador-nombre" id="marcadorEmpatesNombre">Empates</span>
               <span class="marcador-numero" id="marcadorEmpates">0</span>
             </div>
             <div class="marcador-caja" id="marcadorCajaO">
@@ -143,6 +233,29 @@
           <p class="turno" id="turnoTexto"></p>
           <!-- Anuncios para lector de pantalla: jugadas y resultado -->
           <p class="solo-lector" id="anuncios" aria-live="polite" aria-atomic="true"></p>
+
+                    <!-- Panel del apartado Práctica: explicación y
+               botones de ayuda. En partida normal va oculto. -->
+          <div id="practicaPanel" class="oculta">
+            <p class="practica-texto" id="practicaTexto"></p>
+            <div class="practica-botones">
+              <button class="boton boton-pequeno" id="btnSugerir">★ Sugiéreme</button>
+              <button class="boton boton-pequeno" id="btnPorQue">❓ ¿Por qué?</button>
+              <button class="boton boton-pequeno" id="btnPausaVer">⏸️ Pausa</button>
+              <button class="boton boton-pequeno" id="btnPasoVer">⏭️ Paso a paso</button>
+              <button class="boton boton-pequeno" id="btnReintentarSituacion">↺ Reintentar</button>
+              <button class="boton boton-pequeno" id="btnSiguienteSituacion">⏭️ Siguiente situación</button>
+              <button class="boton boton-pequeno" id="btnReiniciarPractica">↺ Reiniciar</button>
+            </div>
+            <div class="fila-ajuste" id="filaVelocidadVer">
+              <label for="verVelocidad">Velocidad</label>
+              <select id="verVelocidad">
+                <option value="lenta">Lenta</option>
+                <option value="normal" selected>Normal</option>
+                <option value="rapida">Rápida</option>
+              </select>
+            </div>
+          </div>
 
           <button class="boton boton-principal oculta" id="btnOtraRonda">
             🔄 Jugar otra ronda
@@ -188,6 +301,7 @@
     <script src="src/js/pantallas.js"></script>
     <script src="src/js/logica.js"></script>
     <script src="src/js/juego.js"></script>
+    <script src="src/js/practica.js"></script>
     <script src="src/js/app.js"></script>
   </body>
 </html>

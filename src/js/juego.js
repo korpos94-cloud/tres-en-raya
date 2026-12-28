@@ -76,6 +76,9 @@
 
     $('marcadorXNombre').textContent = modo === 'local' ? 'Jugador 1 (X)' : 'Tú (X)';
     $('marcadorONombre').textContent = modo === 'local' ? 'Jugador 2 (O)' : 'Máquina (O)';
+    if ($('marcadorEmpatesNombre')) {
+      $('marcadorEmpatesNombre').textContent = 'Empates';
+    }
     $('marcadorX').textContent = String(marcador.X);
     $('marcadorO').textContent = String(marcador.O);
     $('marcadorEmpates').textContent = String(marcador.empates);
@@ -207,6 +210,15 @@
       avisos = avisosDeLaBase;
       marcador = { X: 0, O: 0, empates: 0 };
       abreRonda = 'X'; // la primera ronda la abres tú / Jugador 1
+
+      // El panel de Práctica solo se ve en ese apartado, y
+      // ninguna casilla queda marcada como sugerida (★)
+      if ($('practicaPanel')) $('practicaPanel').classList.add('oculta');
+      $('pantallaJuego').classList.remove('con-practica');
+      $('btnOtraRonda').textContent = '🔄 Jugar otra ronda';
+      for (var j = 0; j < 9; j++) {
+        $('casilla' + j).classList.remove('sugerida');
+      }
 
       $('modoTexto').textContent = modo === 'local'
         ? '👥 1 contra 1 local'

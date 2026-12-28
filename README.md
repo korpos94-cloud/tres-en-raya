@@ -21,6 +21,25 @@ encaja en el teléfono en vertical y en horizontal.
 - **Online bloqueado «Próximamente»**, como en tus otros juegos,
   hasta prepararlo de verdad (servidor y cuentas son decisiones
   tuyas).
+- **🎓 Práctica**, un cuarto modo para aprender, con marcador
+  propio que no se mezcla con el de las partidas normales:
+  - *Ver una partida*: eliges quién empieza y, si quieres, la
+    casilla inicial; dos máquinas juegan la partida entera
+    jugada a jugada, con pausa, paso a paso y velocidad, y una
+    frase corta cuenta lo que pasa («La X bloquea la amenaza
+    de la O», «La O evita la horquilla…»). Si tu teléfono pide
+    «menos movimiento», empieza en pausa.
+  - *Jugar con ayuda*: contra la máquina, con la dificultad que
+    elijas. En tu turno, «★ Sugiéreme» marca la mejor casilla y
+    «¿Por qué?» además lo explica en palabras sencillas. Juegues
+    lo que juegues, después te dice si era buena jugada, cuál
+    era mejor y por qué.
+  - *Situaciones para practicar*: siete posiciones preparadas
+    (ganar ya, bloquear la amenaza, responder a una esquina o
+    al centro, evitar la horquilla, crear dos amenazas, bloquear
+    y contraatacar) que resuelves con una jugada; si fallas, la
+    mejor casilla se marca con ★ y se explica. Solo el primer
+    intento de cada situación cuenta en su marcador.
 - **Marcador** de victorias y empates que suma ronda a ronda.
   Quien abre alterna en cada ronda, porque abrir da ventaja.
 - **Línea ganadora señalada** en el tablero y cartel de fin una
@@ -67,7 +86,11 @@ tanda (`../pruebas.mjs`) comprueban las 8 líneas ganadoras, el
 empate, que el nivel medio bloquea y aprovecha, que el fácil comete
 errores y que el difícil no pierde en ninguna partida posible.
 
-El único cambio en un archivo de la base está en `app.js`: como una
+Los cambios en archivos de la base están en `app.js` (abajo) y el
+apartado Práctica vive en su propio archivo, `practica.js`, que
+reutiliza el mismo tablero sin tocar el marcador normal.
+
+El cambio principal en un archivo de la base está en `app.js`: como una
 partida es una serie de rondas, el cartel de fin sale una vez **por
 ronda** (clave con número de ronda) y la dificultad se vuelve a
 bloquear al empezar cada ronda (`avisos.nuevaRonda`). Sin eso, la
