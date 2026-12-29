@@ -167,7 +167,10 @@
           .forEach(function (el) { elementos.push(el); });
       }
       elementos.forEach(function (el) {
-        poner(el, t(el.getAttribute(atributo)));
+        // {numero} es la versión del juego (version.js),
+        // para la etiqueta del indicador de la esquina.
+        poner(el, t(el.getAttribute(atributo),
+          { numero: window.VERSION_JUEGO }));
       });
     });
   }

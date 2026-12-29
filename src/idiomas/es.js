@@ -27,6 +27,7 @@ window.IDIOMAS_JUEGO.es = {
   textos: {
     // Nombre e identidad del juego
     'juego.titulo': 'Tres en raya',
+    'version.etiqueta': 'Versión {numero}',
     'juego.subtitulo': 'Haz una línea de tres antes que tu rival: en fila, en columna o en diagonal. Contra la máquina, contra alguien en el mismo teléfono, o en Práctica para aprender.',
     'juego.descripcion': 'Tres en raya: contra la máquina, 1 contra 1 local o en Práctica para aprender, gratis y sin conexión',
 

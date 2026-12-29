@@ -305,7 +305,8 @@
   // no abriendo el archivo suelto; por eso va con su if.
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./service-worker.js').catch(function () {
+      navigator.serviceWorker.register('./service-worker.js',
+        { updateViaCache: 'none' }).catch(function () {
         // Sin service worker el juego funciona igual, solo
         // que necesitará conexión. Nunca debe romper el arranque.
       });

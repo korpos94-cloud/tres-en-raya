@@ -135,3 +135,13 @@ solo funciona servido por http, no abriendo el archivo suelto.)
 - El marcador vive mientras estás en la partida: salir al menú y
   volver a entrar empieza un marcador nuevo. Guardarlo entre
   visitas se puede añadir si lo quieres.
+
+## Versión visible y memoria sin conexión
+
+En la esquina inferior derecha se ve en pequeño la versión
+que se está jugando, también con lector de
+pantalla («Versión» y su número). El número vive en un único sitio,
+`src/js/version.js`: de ahí salen el indicador y el nombre de
+la caché sin conexión. Para publicar cualquier arreglo
+futuro basta subir ese número; no hay que tocar el indicador
+ni la caché a mano.

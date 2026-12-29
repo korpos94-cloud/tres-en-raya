@@ -6,13 +6,19 @@
 
    ⚠️ AL CREAR UN JUEGO NUEVO, cambia el nombre de la caché
    (tres-en-raya → el nombre de tu juego). Y CADA VEZ que subas
-   una versión nueva, sube el número (v1 → v2): si no, los
+   una versión nueva, sube el número en src/js/version.js: si no, los
    teléfonos seguirán usando la copia vieja guardada. Es la
    lección aprendida con el dominó: la versión nueva tiene
    que llegar ENTERA, nunca mezclada con archivos viejos.
    ============================================================ */
 
-const CACHE_NAME = 'tres-en-raya-cache-v3';
+// La versión vive en src/js/version.js (única fuente):
+// de ahí salen el indicador de la esquina y este nombre
+// de caché. Para publicar un arreglo, basta subir ese
+// número; el navegador detecta el cambio del archivo
+// importado y descarga la versión nueva entera.
+importScripts('./src/js/version.js');
+const CACHE_NAME = 'tres-en-raya-cache-v' + globalThis.VERSION_JUEGO;
 
 // Todos los archivos del juego. Si añades un archivo nuevo
 // (un css, un js, una imagen), añádelo también a esta lista,
@@ -27,6 +33,7 @@ const ASSETS_TO_CACHE = [
   './src/css/base.css',
   './src/css/juego.css',
   './src/js/config.js',
+  './src/js/version.js',
   './src/idiomas/es.js',
   './src/idiomas/en.js',
   './src/idiomas/fr.js',
