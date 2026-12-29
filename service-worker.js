@@ -18,7 +18,7 @@
 // número; el navegador detecta el cambio del archivo
 // importado y descarga la versión nueva entera.
 importScripts('./src/js/version.js');
-const CACHE_NAME = 'tres-en-raya-cache-v' + globalThis.VERSION_JUEGO;
+const CACHE_NAME = 'tres-en-raya-cache-b' + globalThis.CACHE_BUILD_JUEGO;
 
 // Todos los archivos del juego. Si añades un archivo nuevo
 // (un css, un js, una imagen), añádelo también a esta lista,
