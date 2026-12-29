@@ -165,3 +165,5 @@ El historial de qué lleva cada versión está en
 invisible (`CACHE_BUILD` en `version.js`) que solo renueva la
 memoria sin conexión en cada subida, para que el teléfono descargue
 siempre el juego nuevo entero.
+
+> **Cambio de numeración (29 de diciembre de 2026):** hasta ahora contábamos las subidas de prueba y este juego iba por la «v4» interna. Desde hoy se usa el sistema serio de tres números y esa misma versión se ve como **0.4.0**. Es solo un cambio de nombre de la versión: no cambia cómo se juega.
