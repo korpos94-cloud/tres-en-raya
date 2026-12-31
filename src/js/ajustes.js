@@ -12,9 +12,11 @@
 
    Otra regla de tus juegos: los ajustes de REGLAS (los que
    cambian la partida, como la dificultad) se bloquean
-   mientras hay partida en curso. El sonido, el tema, el
-   idioma y la ayuda para daltonismo se pueden cambiar en
-   cualquier momento, también en partida: no son reglas.
+   durante toda la partida, también entre rondas, hasta
+   salir: la elegida al empezar manda en todas las rondas.
+   La comodidad (idioma, tema, sonido, volumen y ayuda para
+   daltonismo) se puede cambiar en cualquier momento,
+   también en partida: no son reglas.
    ============================================================ */
 
 (function () {
@@ -25,10 +27,17 @@
   // guardado, se detecta el idioma del teléfono (ver cargar).
   var POR_DEFECTO = {
     idioma: 'es',         // 'es' | 'en' | 'fr' | 'ro' | 'pt' | 'it'
-    tema: 'clasico',      // 'clasico' | 'oscuro' | 'claro'
-    sonido: true,         // sonidos sí / no
+    // Tema visual (se elige solo en «Diseño», como en el
+    // dominó; Navidad es gratis aquí, sin código oculto).
+    // Los temas viejos 'oscuro'/'claro' ya no existen: si
+    // llegan guardados de antes, caen a 'clasico'.
+    tema: 'clasico',      // 'clasico'|'zoo'|'navidad'|'rock'|'coches'
+    avatar: 'clasico-x',  // avatar del jugador (ver temas.js)
+    sonido: true,         // sonidos sí / no (interruptor general)
+    musica: false,        // música de fondo del tema (apagada de fábrica)
     daltonismo: false,    // ayuda para daltonismo: símbolos además de color
-    volumen: 0.7,         // de 0 a 1
+    volumen: 0.7,         // volumen de EFECTOS, de 0 a 1
+    volumenMusica: 0.5,   // volumen de la MÚSICA, de 0 a 1
     dificultad: 'medio'   // 'facil' | 'medio' | 'dificil'  (es una REGLA)
   };
 
@@ -51,7 +60,13 @@
     idioma: window.Idiomas
       ? window.Idiomas.CODIGOS.slice()
       : ['es', 'en', 'fr', 'ro', 'pt', 'it'],
-    tema: ['clasico', 'oscuro', 'claro'],
+    tema: ['clasico', 'zoo', 'navidad', 'rock', 'coches'],
+    avatar: ['clasico-x', 'clasico-o', 'clasico-estrella',
+      'zoo-elefante', 'zoo-leon', 'zoo-jirafa', 'zoo-panda',
+      'navidad-papa-noel', 'navidad-muneco', 'navidad-reno',
+      'navidad-arbol', 'rock-guitarra', 'rock-mano', 'rock-vinilo',
+      'coches-volante', 'coches-dos-caballos', 'coches-escarabajo',
+      'coches-mini'],
     dificultad: ['facil', 'medio', 'dificil']
   };
 
@@ -67,10 +82,11 @@
   function esValido(clave, valor) {
     if (!(clave in POR_DEFECTO)) return false;
     if (VALIDOS[clave]) return VALIDOS[clave].indexOf(valor) !== -1;
-    if (clave === 'sonido' || clave === 'daltonismo') {
+    if (clave === 'sonido' || clave === 'daltonismo' ||
+        clave === 'musica') {
       return typeof valor === 'boolean';
     }
-    if (clave === 'volumen') {
+    if (clave === 'volumen' || clave === 'volumenMusica') {
       return typeof valor === 'number' && valor >= 0 && valor <= 1;
     }
     return true;
@@ -118,8 +134,8 @@
   // Cambia un ajuste. Devuelve { ok: true } o
   // { ok: false, motivo: '...' } si no se puede:
   //  - valor no válido, o
-  //  - es una regla y hay partida en curso.
-  // El idioma y la ayuda para daltonismo no son reglas: se
+  //  - es una regla y hay partida en curso (también entre rondas).
+  // La comodidad no son reglas: se
   // pueden cambiar también en partida, y quedan guardados
   // como los demás ajustes.
   function cambiar(clave, valor, partidaEnCurso) {

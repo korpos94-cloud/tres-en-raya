@@ -27,12 +27,23 @@
 }
 
 .marcador-nombre {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   font-size: 0.82rem;
   color: var(--texto-suave);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Tu avatar junto a tu nombre en el marcador */
+.avatar-marcador {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex: none;
 }
 
 .marcador-numero {
@@ -47,6 +58,12 @@
   font-weight: 600;
   min-height: 1.4em; /* que el tablero no salte al cambiar el texto */
   text-align: center;
+  /* Legible sobre la decoración del tema */
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+
+#estadisticasTexto {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
 }
 
 /* --- El tablero de 3 × 3 ---
@@ -321,4 +338,13 @@
     min-height: 0;
     font-size: 0.95rem;
   }
+}
+
+/* Modo 3 fichas: ficha elegida y destinos posibles,
+   con símbolo además de color */
+.casilla.seleccionada { outline: 4px solid currentColor; outline-offset: -6px; }
+.casilla.destino { box-shadow: inset 0 0 0 4px currentColor; }
+.casilla.destino::after { content: '●'; font-size: 0.45em; opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) {
+  .casilla { transition: none !important; animation: none !important; }
 }

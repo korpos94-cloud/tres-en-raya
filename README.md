@@ -44,16 +44,28 @@ encaja en el teléfono en vertical y en horizontal.
   Quien abre alterna en cada ronda, porque abrir da ventaja.
 - **Línea ganadora señalada** en el tablero y cartel de fin una
   sola vez por ronda.
-- **Ajustes guardados**: idioma, tema, sonidos, volumen, ayuda para
-  daltonismo y dificultad. La dificultad se bloquea durante cada
-  ronda; el idioma, el sonido, el tema y la ayuda para daltonismo
-  se pueden cambiar siempre, también en mitad de partida (botón
-  «Ajustes» en la partida), sin perder el estado.
+- **Temas y avatar (Diseño)**: Clásico, Zoo, Navidad (gratis, sin
+  código oculto), Rock de los 90 y Coches clásicos, como en el
+  dominó, elegidos en un solo sitio («Diseño»). Tu avatar se ve en
+  el menú y en tu caja del marcador. El arte y el sonido de cada
+  tema se descargan solo al elegirlo (carga perezosa) y quedan
+  guardados sin conexión; la decoración va por debajo sin encoger
+  tarjeta ni tablero y las X/O se quedan legibles. Música de fondo
+  por tema, apagada de fábrica, volúmenes separados música/efectos.
+- **Ajustes guardados**: idioma, tema, avatar, sonidos, música,
+  volúmenes, ayuda para daltonismo y dificultad. La dificultad elegida al empezar manda
+  en todas las rondas de la partida (también en «Jugar con ayuda»):
+  queda bloqueada en Ajustes, también entre rondas, hasta salir, con
+  su explicación en los seis idiomas. La comodidad —idioma, tema,
+  sonido, volumen, ayuda para daltonismo y velocidad de «Ver una
+  partida»— se puede cambiar siempre, también en mitad de partida
+  (botón «Ajustes» en la partida), sin perder el estado ni el marcador.
 - **Idiomas**: todos los textos viven en `src/idiomas/` (español,
   inglés, francés, rumano, portugués e italiano), como en el
   dominó y la base común. El español está completo; los demás
   están preparados y, mientras no se rellenen, sus textos salen
-  en español (caída al español, sin traducciones inventadas).
+  en español (caída al español), salvo la explicación del bloqueo
+  de la dificultad, ya traducida a los seis idiomas.
   La primera vez se detecta el idioma del teléfono y el elegido
   en Ajustes queda guardado.
 - **Accesibilidad**, como en el resto de tus juegos: nada se
@@ -112,10 +124,11 @@ reutiliza el mismo tablero sin tocar el marcador normal.
 
 El cambio principal en un archivo de la base está en `app.js`: como una
 partida es una serie de rondas, el cartel de fin sale una vez **por
-ronda** (clave con número de ronda) y la dificultad se vuelve a
-bloquear al empezar cada ronda (`avisos.nuevaRonda`). Sin eso, la
-segunda ronda habría quedado con la dificultad desbloqueada: el
-estado tiene que decir la verdad siempre.
+ronda** (clave con número de ronda), pero el bloqueo de la dificultad
+es **por partida**: empieza al entrar, sigue entre rondas y solo se
+levanta al salir. La dificultad se captura una sola vez al empezar
+(en `juego.js` y en «Jugar con ayuda» de `practica.js`), así el
+marcador de la serie siempre es de una sola dificultad.
 
 ## Probarlo en local
 

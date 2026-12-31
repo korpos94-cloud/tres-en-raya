@@ -24,30 +24,56 @@
   --boton-texto: #f8fafc;
 }
 
-/* --- Tema oscuro --- */
-[data-tema="oscuro"] {
-  --fondo: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  --tarjeta: #111827;
-  --texto: #e5e7eb;
-  --texto-suave: #9ca3af;
-  --borde: #374151;
-  --principal: #8b5cf6;
+/* --- Temas con arte (Diseño): solo cambian los colores;
+   los dibujos van en la capa de decoración (temas.js) por
+   debajo, sin encoger tarjeta ni tablero. Tarjeta oscura
+   en todos, para que X y O se lean siempre. --- */
+[data-tema="zoo"] {
+  --fondo: linear-gradient(160deg, #14532d 0%, #365314 55%, #713f12 100%);
+  --tarjeta: #1c2a1a;
+  --texto: #f7fee7;
+  --texto-suave: #bef264;
+  --borde: #4d7c0f;
+  --principal: #65a30d;
   --principal-texto: #ffffff;
-  --boton: #1f2937;
-  --boton-texto: #e5e7eb;
+  --boton: #26361f;
+  --boton-texto: #f7fee7;
 }
 
-/* --- Tema claro --- */
-[data-tema="claro"] {
-  --fondo: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
-  --tarjeta: #ffffff;
-  --texto: #1e293b;
-  --texto-suave: #64748b;
-  --borde: #cbd5e1;
-  --principal: #0284c7;
+[data-tema="navidad"] {
+  --fondo: linear-gradient(160deg, #450a0a 0%, #7f1d1d 45%, #14532d 100%);
+  --tarjeta: #2a1414;
+  --texto: #fff7ed;
+  --texto-suave: #fdba74;
+  --borde: #9a3412;
+  --principal: #dc2626;
   --principal-texto: #ffffff;
-  --boton: #f1f5f9;
-  --boton-texto: #1e293b;
+  --boton: #3a1d1d;
+  --boton-texto: #fff7ed;
+}
+
+[data-tema="rock"] {
+  --fondo: linear-gradient(160deg, #09090b 0%, #3b0764 60%, #7f1d1d 100%);
+  --tarjeta: #18121f;
+  --texto: #faf5ff;
+  --texto-suave: #c4b5fd;
+  --borde: #6d28d9;
+  --principal: #e11d48;
+  --principal-texto: #ffffff;
+  --boton: #241a30;
+  --boton-texto: #faf5ff;
+}
+
+[data-tema="coches"] {
+  --fondo: linear-gradient(160deg, #0c2d3a 0%, #155e75 55%, #92400e 100%);
+  --tarjeta: #12262e;
+  --texto: #fefce8;
+  --texto-suave: #fde68a;
+  --borde: #b45309;
+  --principal: #ea580c;
+  --principal-texto: #ffffff;
+  --boton: #1b3540;
+  --boton-texto: #fefce8;
 }
 
 * {
@@ -81,6 +107,8 @@ body {
    contenido no cabe (horizontal, pantalla pequeña), la
    tarjeta hace scroll por dentro en vez de cortarse. */
 .pantalla {
+  position: relative;
+  z-index: 1; /* por encima de la decoración del tema */
   height: 100%;
   display: flex;
   align-items: center;
@@ -90,6 +118,9 @@ body {
 
 .tarjeta {
   background: var(--tarjeta);
+  /* Un poco translúcida: la decoración del tema se intuye
+     detrás sin quitar legibilidad al texto */
+  background: color-mix(in srgb, var(--tarjeta) 93%, transparent);
   border: 1px solid var(--borde);
   border-radius: 20px;
   padding: 24px 20px;
@@ -238,6 +269,16 @@ body {
   font-weight: 600;
 }
 
+/* El modo se lee sobre la decoración del tema */
+#modoTexto {
+  background: color-mix(in srgb, var(--tarjeta) 78%, transparent);
+  padding: 6px 10px;
+  border-radius: 999px;
+  min-width: 0;
+}
+
+.barra-partida .boton { flex: none; white-space: nowrap; }
+
 #tablero {
   flex: 1;
   min-height: 0; /* que el tablero se encoja en vez de desbordar */
@@ -322,6 +363,143 @@ input:focus-visible {
   .casilla:not(:disabled):active {
     transform: none;
   }
+}
+
+/* --- Decoración del tema: capa por debajo de todo ---
+   Fondo tenue + piezas en las esquinas. No captura toques,
+   no encoge nada: tarjeta y tablero se quedan como en el
+   tema clásico y simplemente tapan la decoración. */
+#decoracionTema {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.decor-fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.30;
+}
+
+.decor-pieza {
+  position: absolute;
+  width: min(30vw, 150px);
+  max-height: 24dvh;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.decor-pos1 { left: -12px; bottom: 6px; }
+/* Las de arriba, más pequeñas y suaves: no tapan la barra
+   de la partida ni el título */
+.decor-pos2 { right: -8px; top: 6px; width: min(20vw, 92px); max-height: 16dvh; opacity: 0.82; }
+.decor-pos3 { right: -14px; bottom: 10px; width: min(26vw, 130px); }
+.decor-pos4 { left: -8px; top: 6px; width: min(20vw, 92px); max-height: 16dvh; opacity: 0.82; }
+.decor-pos5 { left: 42%; bottom: -18px; width: min(22vw, 110px); opacity: 0.92; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .decor-pieza { width: min(20vw, 130px); max-height: 34dvh; }
+  .decor-pos5 { display: none; }
+}
+
+/* En tarjetas con scroll, arrastrar en vertical desde un
+   botón hace scroll (no dispara el botón: ver el guardián
+   toque/scroll en app.js) */
+.tarjeta .boton,
+.tarjeta .tema-opcion,
+.tarjeta .avatar-opcion {
+  touch-action: pan-y;
+}
+
+/* --- Pantalla Diseño: temas y avatares --- */
+.diseno-apartado {
+  text-align: left;
+  margin: 14px 0 8px;
+  font-size: 1.05rem;
+}
+
+.lista-temas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tema-opcion,
+.avatar-opcion {
+  min-height: 64px;
+  padding: 10px 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--boton-texto);
+  background: var(--boton);
+  border: 2px solid var(--borde);
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tema-opcion .tema-simbolo { font-size: 1.5rem; line-height: 1.1; }
+
+/* Elegido: marco grueso Y ✓, nunca solo color */
+.tema-opcion[aria-pressed="true"],
+.avatar-opcion[aria-pressed="true"] {
+  border: 3px solid var(--principal);
+  outline: 2px solid var(--texto);
+  outline-offset: -6px;
+}
+
+.lista-avatares {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.avatar-opcion { min-height: 84px; font-size: 0.82rem; }
+.avatar-opcion img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.avatar-opcion .avatar-simbolo { font-size: 2rem; line-height: 52px; }
+
+/* Tu avatar en el menú: insignia tocable (suena el tema) */
+.avatar-insignia {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  border: 3px solid var(--principal);
+  background: var(--boton);
+  color: var(--texto);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.avatar-insignia img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.avatar-insignia span { font-size: 2rem; font-weight: 800; }
+
+.avatar-insignia:focus-visible,
+.tema-opcion:focus-visible,
+.avatar-opcion:focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
 }
 
 /* Indicador discreto de versión (esquina inferior derecha).

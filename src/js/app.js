@@ -24,6 +24,9 @@
 (function () {
   'use strict';
 
+  // Hay una serie de rondas empezada: las reglas (la
+  // dificultad) quedan bloqueadas hasta salir, también
+  // entre rondas. La elegida al empezar manda en todas.
   var partidaEnCurso = false;
   var enPartida = false; // hay pantalla de partida (también entre rondas)
   var enPractica = false; // la partida actual es del apartado Práctica
@@ -41,8 +44,146 @@
 
   // --- Tema visual: se aplica poniendo data-tema en <html>;
   // los colores de cada tema están en base.css como variables.
-  function aplicarTema(tema) {
+  // El arte se descarga solo al elegir el tema (o si viene
+  // guardado) y la decoración va por debajo, sin encoger
+  // tarjeta ni tablero. Si no se puede descargar (sin
+  // conexión y nunca abierto), quedan los colores y se avisa
+  // en Diseño; el juego sigue igual.
+  var origenDiseno = 'pantallaMenu';
+  function aplicarTema(tema, avisarSiFalta) {
     document.documentElement.setAttribute('data-tema', tema);
+    window.Temas.pintarDecoracion(tema);
+    window.Temas.cargar(tema).then(function (ok) {
+      if (window.Ajustes.obtener().tema !== tema) return;
+      window.Temas.pintarDecoracion(tema);
+      pintarAvatares();
+      pintarDiseno();
+      if (!ok && avisarSiFalta) {
+        $('anunciosDiseno').textContent = t('diseno.sinConexion');
+      }
+      window.Sonidos.actualizarMusica();
+    });
+    // Tu avatar puede ser de otro tema: se descarga solo el
+    // archivo de ese tema para enseñarlo en tu marcador.
+    var avatar = window.Temas.avatarPorId(
+      window.Ajustes.obtener().avatar);
+    if (avatar.tema !== tema) {
+      window.Temas.cargar(avatar.tema).then(function () {
+        pintarAvatares();
+      });
+    }
+  }
+
+  // Tu avatar en el menú y en tu caja del marcador. Si su
+  // arte aún no está descargado, se enseña el símbolo.
+  function pintarAvatares() {
+    var avatar = window.Temas.avatarPorId(
+      window.Ajustes.obtener().avatar);
+    var imagen = window.Temas.imagenAvatar(avatar);
+    var simbolo = avatar.simbolo || avatar.simboloTema;
+    [['avatarMenuImg', 'avatarMenuSimbolo'],
+     ['avatarMarcadorImg', 'avatarMarcadorSimbolo']].forEach(
+      function (par) {
+        var img = $(par[0]);
+        var texto = $(par[1]);
+        if (!img || !texto) return;
+        if (imagen) {
+          img.src = imagen;
+          img.alt = t(avatar.nombre);
+          img.classList.remove('oculta');
+          texto.classList.add('oculta');
+        } else {
+          img.classList.add('oculta');
+          texto.textContent = simbolo;
+          texto.classList.remove('oculta');
+        }
+      });
+  }
+
+  // --- Pantalla Diseño: tema y avatar en UN solo sitio ---
+  function pintarDiseno() {
+    var ajustes = window.Ajustes.obtener();
+    var listaTemas = $('listaTemas');
+    if (!listaTemas) return;
+    while (listaTemas.firstChild) {
+      listaTemas.removeChild(listaTemas.firstChild);
+    }
+    window.Temas.LISTA.forEach(function (tema) {
+      var boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'tema-opcion';
+      boton.setAttribute('data-tema-opcion', tema.id);
+      boton.setAttribute('aria-pressed',
+        ajustes.tema === tema.id ? 'true' : 'false');
+      var simbolo = document.createElement('span');
+      simbolo.className = 'tema-simbolo';
+      simbolo.setAttribute('aria-hidden', 'true');
+      simbolo.textContent = tema.simbolo;
+      boton.appendChild(simbolo);
+      var nombre = document.createElement('span');
+      nombre.textContent = (ajustes.tema === tema.id ? '✓ ' : '') +
+        t('tema.' + tema.id);
+      boton.appendChild(nombre);
+      boton.onclick = function () { elegirTema(tema.id); };
+      listaTemas.appendChild(boton);
+    });
+
+    var listaAvatares = $('listaAvatares');
+    while (listaAvatares.firstChild) {
+      listaAvatares.removeChild(listaAvatares.firstChild);
+    }
+    window.Temas.temaPorId(ajustes.tema).avatares.forEach(
+      function (opcion) {
+        var avatar = window.Temas.avatarPorId(opcion.id);
+        var boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'avatar-opcion';
+        boton.setAttribute('data-avatar-opcion', opcion.id);
+        boton.setAttribute('aria-pressed',
+          ajustes.avatar === opcion.id ? 'true' : 'false');
+        boton.setAttribute('aria-label', t(opcion.nombre));
+        var imagen = window.Temas.imagenAvatar(avatar);
+        if (imagen) {
+          var img = document.createElement('img');
+          img.src = imagen;
+          img.alt = '';
+          boton.appendChild(img);
+        } else {
+          var simbolo = document.createElement('span');
+          simbolo.className = 'avatar-simbolo';
+          simbolo.setAttribute('aria-hidden', 'true');
+          simbolo.textContent = opcion.simbolo ||
+            window.Temas.temaPorId(ajustes.tema).simbolo;
+          boton.appendChild(simbolo);
+        }
+        var nombre = document.createElement('span');
+        nombre.textContent =
+          (ajustes.avatar === opcion.id ? '✓ ' : '') +
+          t(opcion.nombre);
+        boton.appendChild(nombre);
+        boton.onclick = function () { elegirAvatar(opcion.id); };
+        listaAvatares.appendChild(boton);
+      });
+  }
+
+  function elegirTema(tema) {
+    cambiarAjuste('tema', tema);
+    $('anunciosDiseno').textContent =
+      t('diseno.temaElegido', { tema: t('tema.' + tema) });
+    // Al elegirlo suena su sonido (cuando su arte llega);
+    // si no se pudo descargar, se avisa sin conexión.
+    window.Temas.cargar(tema).then(function (ok) {
+      if (window.Ajustes.obtener().tema !== tema) return;
+      if (ok) window.Sonidos.sonidoTema();
+      else $('anunciosDiseno').textContent = t('diseno.sinConexion');
+    });
+  }
+
+  function elegirAvatar(avatarId) {
+    cambiarAjuste('avatar', avatarId);
+    var avatar = window.Temas.avatarPorId(avatarId);
+    $('anunciosDiseno').textContent = t('diseno.avatarElegido',
+      { avatar: t(avatar.nombre) });
   }
 
   // Ayuda para daltonismo: solo cambia cómo se ve (símbolos y
@@ -81,6 +222,10 @@
       lista.appendChild(li);
     }
 
+    // Diseño y avatar también se repintan en el idioma nuevo
+    pintarDiseno();
+    pintarAvatares();
+
     // Botones de situaciones: número y título en el idioma
     botonesSituaciones.forEach(function (boton, indice) {
       boton.textContent = t('situaciones.boton', {
@@ -113,18 +258,25 @@
   function pintarAjustes() {
     var a = window.Ajustes.obtener();
     $('ajIdioma').value = a.idioma;
-    $('ajTema').value = a.tema;
     $('ajSonido').checked = a.sonido;
+    $('ajMusica').checked = a.musica;
     $('ajDaltonismo').checked = a.daltonismo;
     $('ajVolumen').value = Math.round(a.volumen * 100);
+    $('ajVolumenMusica').value = Math.round(a.volumenMusica * 100);
     $('ajDificultad').value = a.dificultad;
     $('menuDificultad').value = a.dificultad;
     if ($('practicaDificultad')) $('practicaDificultad').value = a.dificultad;
 
-    // Las reglas se bloquean durante la partida; el idioma,
-    // el sonido, el tema y la ayuda para daltonismo se
-    // pueden tocar siempre.
+    // Las reglas se bloquean durante toda la partida (también
+    // entre rondas, hasta salir); la comodidad —idioma, tema,
+    // sonido, volumen y ayuda para daltonismo— se puede tocar
+    // siempre, también en mitad de partida.
     $('ajIdioma').disabled = false;
+    $('ajSonido').disabled = false;
+    $('ajMusica').disabled = false;
+    $('ajDaltonismo').disabled = false;
+    $('ajVolumen').disabled = false;
+    $('ajVolumenMusica').disabled = false;
     $('ajDificultad').disabled = partidaEnCurso;
     $('menuDificultad').disabled = partidaEnCurso;
     if ($('practicaDificultad')) {
@@ -144,14 +296,33 @@
       window.Idiomas.cambiar(valor);
       pintarTextos();
     }
-    if (resultado.ok && clave === 'tema') aplicarTema(valor);
+    if (resultado.ok && clave === 'tema') {
+      aplicarTema(valor, true);
+      pintarDiseno();
+    }
+    if (resultado.ok && clave === 'avatar') {
+      pintarAvatares();
+      pintarDiseno();
+    }
     if (resultado.ok && clave === 'daltonismo') aplicarDaltonismo(valor);
     if (resultado.ok && clave === 'sonido' && valor) window.Sonidos.clic();
+    if (resultado.ok && (clave === 'sonido' || clave === 'musica' ||
+        clave === 'volumenMusica')) {
+      window.Sonidos.actualizarMusica();
+    }
     pintarAjustes(); // si no se pudo, la pantalla vuelve a lo guardado
   }
 
   // --- Partida ---
-  function empezarPartida(modo) {
+  function partidaGuardada() {
+    try { return JSON.parse(window.localStorage.getItem('tres-en-raya-partida-v1')); }
+    catch (e) { return null; }
+  }
+  function pintarContinuar() {
+    var g = partidaGuardada();
+    $('btnContinuar').classList.toggle('oculta', !g);
+  }
+  function empezarPartida(modo, guardada) {
     partidaEnCurso = true;
     enPartida = true;
     enPractica = false;
@@ -159,34 +330,38 @@
     window.Pantallas.mostrar('pantallaJuego');
     pintarAjustes();
 
-    window.Juego.iniciar(modo, window.Ajustes.obtener(), {
+    var ajustes = window.Ajustes.obtener();
+    if (guardada) ajustes.dificultad = guardada.dificultad;
+    window.Juego.iniciar(modo, ajustes, {
       fin: function (titulo, texto) {
-        partidaEnCurso = false;
+        // Fin de RONDA, no de partida: la dificultad sigue
+        // bloqueada entre rondas y solo se desbloquea al salir.
         pintarAjustes();
         rondasTerminadas++;
         window.Pantallas.cartelUnaVez(
           'fin-ronda-' + rondasTerminadas, titulo, texto);
       },
-      // Al empezar cada ronda (también la primera), la
-      // dificultad vuelve a bloquearse: el estado de «hay
-      // partida» vive aquí y tiene que decir la verdad
-      // durante todas las rondas, no solo la primera.
+      // Cada ronda nueva confirma el bloqueo (ya venía de
+      // empezar la partida): la dificultad elegida al empezar
+      // manda en todas las rondas de la serie.
       nuevaRonda: function () {
         partidaEnCurso = true;
         pintarAjustes();
       },
       salir: salirAlMenu
-    });
+    }, { variante: guardada ? guardada.variante : $('menuVariante').value,
+         guardada: guardada || null });
   }
 
   // --- Práctica: mismo tablero, marcador aparte ---
   function empezarPractica(tipo, opciones) {
     enPartida = true;
     enPractica = true;
-    // La dificultad solo se bloquea durante cada ronda de
-    // «Jugar con ayuda» (avisos.nuevaRonda); ver una partida
-    // o resolver situaciones no bloquea nada.
-    partidaEnCurso = false;
+    // En «Jugar con ayuda» la dificultad queda bloqueada
+    // durante toda la sesión (también entre rondas y al
+    // reiniciar una ronda), hasta salir. Ver una partida o
+    // resolver situaciones no usa esa dificultad: no bloquea.
+    partidaEnCurso = tipo === 'ayuda';
     window.Pantallas.reiniciarCarteles();
     window.Pantallas.mostrar('pantallaJuego');
     pintarAjustes();
@@ -194,12 +369,6 @@
     window.Practica.iniciar(tipo, window.Ajustes.obtener(), {
       nuevaRonda: function () {
         partidaEnCurso = true;
-        pintarAjustes();
-      },
-      // Fin de ronda de práctica: se desbloquea la dificultad
-      // sin cartel, para que el comentario se quede a la vista
-      finRonda: function () {
-        partidaEnCurso = false;
         pintarAjustes();
       },
       salir: salirAlMenu
@@ -213,6 +382,7 @@
     enPartida = false;
     pintarAjustes();
     // Desde Práctica se vuelve a su apartado, no al menú
+    pintarContinuar();
     window.Pantallas.mostrar(enPractica ? 'pantallaPractica' : 'pantallaMenu');
     enPractica = false;
   }
@@ -232,6 +402,9 @@
 
     // Botones del menú
     $('btnJugarMaquina').onclick = function () { empezarPartida('maquina'); };
+    $('btnContinuar').onclick = function () {
+      var g = partidaGuardada(); if (g) empezarPartida(g.modo, g);
+    };
     $('btnJugarLocal').onclick = function () { empezarPartida('local'); };
     $('btnPractica').onclick = function () {
       window.Pantallas.mostrar('pantallaPractica');
@@ -273,7 +446,31 @@
       listaSituaciones.appendChild(boton);
     });
     // El botón online queda bloqueado «Próximamente» hasta que
-    // se prepare de verdad (servidor, cuentas: decisiones tuyas).
+    // se prepare de verdad (servidor, cuentas: decisiones
+    // tuyas); al tocarlo explica por qué, como en el dominó.
+    $('btnJugarOnline').onclick = function () {
+      window.Pantallas.mostrarCartel(t('menu.jugarOnline'),
+        t('menu.onlineExplicacion'));
+    };
+    // Diseño: un solo sitio para tema y avatar. Se llega
+    // desde el menú o desde Ajustes (también en partida) y
+    // se vuelve a donde estabas.
+    function abrirDiseno(origen) {
+      origenDiseno = origen;
+      pintarDiseno();
+      window.Pantallas.mostrar('pantallaDiseno');
+    }
+    $('btnDiseno').onclick = function () { abrirDiseno('pantallaMenu'); };
+    $('btnDisenoAjustes').onclick = function () {
+      abrirDiseno('pantallaAjustes');
+    };
+    $('btnVolverDiseno').onclick = function () {
+      window.Pantallas.mostrar(origenDiseno);
+    };
+    // Tocar tu avatar en el menú: suena el sonido del tema
+    $('btnAvatarMenu').onclick = function () {
+      window.Sonidos.sonidoTema();
+    };
     $('btnAjustes').onclick = function () { window.Pantallas.mostrar('pantallaAjustes'); };
     $('btnComoSeJuega').onclick = function () { window.Pantallas.mostrar('pantallaComoSeJuega'); };
     $('btnAjustesPartida').onclick = function () { window.Pantallas.mostrar('pantallaAjustes'); };
@@ -287,10 +484,13 @@
 
     // Ajustes: cada control escribe pasando por Ajustes
     $('ajIdioma').onchange = function () { cambiarAjuste('idioma', this.value); };
-    $('ajTema').onchange = function () { cambiarAjuste('tema', this.value); };
     $('ajSonido').onchange = function () { cambiarAjuste('sonido', this.checked); };
+    $('ajMusica').onchange = function () { cambiarAjuste('musica', this.checked); };
     $('ajDaltonismo').onchange = function () { cambiarAjuste('daltonismo', this.checked); };
     $('ajVolumen').onchange = function () { cambiarAjuste('volumen', this.value / 100); };
+    $('ajVolumenMusica').onchange = function () {
+      cambiarAjuste('volumenMusica', this.value / 100);
+    };
     $('ajDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
     $('menuDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
     $('practicaDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
@@ -298,7 +498,44 @@
     // Todos los textos, en el idioma que toque
     pintarTextos();
     pintarAjustes();
+    pintarContinuar();
+    pintarAvatares();
   }
+
+  // --- Guardián toque/scroll (patrón de tus juegos) ---
+  // En tarjetas con scroll, empezar a arrastrar en vertical
+  // desde un botón (también uno bloqueado) hace scroll y NO
+  // dispara el botón; un toque quieto sí actúa o explica.
+  // Se decide al soltar: si el dedo se movió más de 10 px,
+  // el clic que viene detrás se cancela.
+  var toqueInicio = null;
+  var toqueEsScroll = false;
+  document.addEventListener('pointerdown', function (evento) {
+    var boton = evento.target && evento.target.closest
+      ? evento.target.closest('.tarjeta button') : null;
+    toqueInicio = boton
+      ? { x: evento.clientX, y: evento.clientY } : null;
+    toqueEsScroll = false;
+    // Primer toque: si la música venía encendida de antes,
+    // ahora el navegador ya deja sonar.
+    window.Sonidos.actualizarMusica();
+  }, true);
+  document.addEventListener('pointermove', function (evento) {
+    if (!toqueInicio) return;
+    if (Math.abs(evento.clientY - toqueInicio.y) > 10 ||
+        Math.abs(evento.clientX - toqueInicio.x) > 10) {
+      toqueEsScroll = true;
+    }
+  }, true);
+  document.addEventListener('click', function (evento) {
+    if (toqueEsScroll && evento.target && evento.target.closest &&
+        evento.target.closest('.tarjeta button')) {
+      evento.preventDefault();
+      evento.stopPropagation();
+    }
+    toqueInicio = null;
+    toqueEsScroll = false;
+  }, true);
 
   // Service worker: guarda el juego en el teléfono para poder
   // jugar sin conexión. Solo funciona servido por http(s),

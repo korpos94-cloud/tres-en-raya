@@ -471,6 +471,151 @@
     return alAzar(libres, azar);
   }
 
+
+  /* ----------------------------------------------------------
+     Modo «3 fichas» (como en tablero físico): cada jugador
+     tiene 3 fichas. Primero se colocan por turnos; si nadie
+     hace línea, se mueve una ficha propia a una casilla
+     vacía vecina siguiendo las líneas del tablero (las
+     diagonales solo pasan por el centro). No hay empate:
+     se sigue hasta que alguien hace tres en raya. Para que
+     la partida no se eternice yendo y volviendo, no se
+     puede repetir una posición ya vista si hay otra jugada.
+     ---------------------------------------------------------- */
+  var VECINAS = (function () {
+    var v = [[],[],[],[],[],[],[],[],[]];
+    LINEAS.forEach(function (l) {
+      [[l[0],l[1]],[l[1],l[2]]].forEach(function (par) {
+        if (v[par[0]].indexOf(par[1]) === -1) v[par[0]].push(par[1]);
+        if (v[par[1]].indexOf(par[0]) === -1) v[par[1]].push(par[0]);
+      });
+    });
+    return v;
+  })();
+
+  function contar(tablero, ficha) {
+    return tablero.filter(function (c) { return c === ficha; }).length;
+  }
+  function clavePosicion(tablero, turno) {
+    return tablero.map(function (c) { return c || '-'; }).join('') + turno;
+  }
+  function aplicarMovimiento3(tablero, ficha, mov) {
+    var copia = tablero.slice();
+    if (mov.desde >= 0) copia[mov.desde] = '';
+    copia[mov.hasta] = ficha;
+    return copia;
+  }
+  function movimientos3(tablero, ficha, historial) {
+    if (ganador(tablero)) return [];
+    var movs = [];
+    if (contar(tablero, ficha) < 3) {
+      casillasLibres(tablero).forEach(function (i) {
+        movs.push({ desde: -1, hasta: i });
+      });
+    } else {
+      for (var i = 0; i < 9; i++) {
+        if (tablero[i] !== ficha) continue;
+        VECINAS[i].forEach(function (j) {
+          if (tablero[j] === '') movs.push({ desde: i, hasta: j });
+        });
+      }
+    }
+    if (historial && historial.length) {
+      var rival = rivalDe(ficha);
+      var sinRepetir = movs.filter(function (m) {
+        return historial.indexOf(
+          clavePosicion(aplicarMovimiento3(tablero, ficha, m), rival)) === -1;
+      });
+      if (sinRepetir.length) movs = sinRepetir;
+    }
+    return movs;
+  }
+
+  // Valor heurístico: líneas con dos propias y hueco, centro.
+  function heuristica3(tablero, ficha) {
+    var rival = rivalDe(ficha), puntos = 0;
+    LINEAS.forEach(function (l) {
+      var mias = 0, suyas = 0;
+      l.forEach(function (i) {
+        if (tablero[i] === ficha) mias++;
+        if (tablero[i] === rival) suyas++;
+      });
+      if (mias && !suyas) puntos += mias * mias * 10;
+      if (suyas && !mias) puntos -= suyas * suyas * 10;
+    });
+    if (tablero[4] === ficha) puntos += 15;
+    if (tablero[4] === rival) puntos -= 15;
+    return puntos;
+  }
+
+  // Búsqueda con memoria de posiciones del camino (sin
+  // repetir) y profundidad limitada: suficiente para ganar
+  // cuando se puede, bloquear y no regalar la partida.
+  function buscar3(tablero, turno, ficha, profundidad, camino, alfa, beta) {
+    var g = ganador(tablero);
+    if (g) return g.ficha === ficha ? 1000 + profundidad : -1000 - profundidad;
+    if (profundidad === 0) return heuristica3(tablero, ficha);
+    var movs = movimientos3(tablero, turno, camino);
+    if (!movs.length) return heuristica3(tablero, ficha);
+    var mejor = turno === ficha ? -Infinity : Infinity;
+    for (var i = 0; i < movs.length; i++) {
+      var siguiente = aplicarMovimiento3(tablero, turno, movs[i]);
+      var clave = clavePosicion(siguiente, rivalDe(turno));
+      camino.push(clave);
+      var v = buscar3(siguiente, rivalDe(turno), ficha, profundidad - 1, camino, alfa, beta);
+      camino.pop();
+      if (turno === ficha ? v > mejor : v < mejor) mejor = v;
+      if (turno === ficha) { if (mejor > alfa) alfa = mejor; }
+      else if (mejor < beta) beta = mejor;
+      if (alfa >= beta) break;
+    }
+    return mejor;
+  }
+
+  function elegirMovimiento3(tablero, ficha, dificultad, azar, historial) {
+    azar = azar || Math.random;
+    var movs = movimientos3(tablero, ficha, historial);
+    if (!movs.length) return null;
+    var ganadores = movs.filter(function (m) {
+      return ganador(aplicarMovimiento3(tablero, ficha, m));
+    });
+    if (dificultad === 'facil') {
+      if (azar() < 0.25 && ganadores.length) return alAzar(ganadores, azar);
+      return alAzar(movs, azar);
+    }
+    if (ganadores.length) return alAzar(ganadores, azar);
+    if (dificultad === 'medio') {
+      // Bloquear: si el rival ganaría moviendo, tapar destino.
+      var rival = rivalDe(ficha);
+      var destinosRival = movimientos3(tablero, rival, historial)
+        .filter(function (m) {
+          return ganador(aplicarMovimiento3(tablero, rival, m));
+        }).map(function (m) { return m.hasta; });
+      var bloqueos = movs.filter(function (m) {
+        return destinosRival.indexOf(m.hasta) !== -1;
+      });
+      var opciones = bloqueos.length ? bloqueos : movs;
+      opciones = opciones.slice().sort(function (a, b) {
+        return heuristica3(aplicarMovimiento3(tablero, ficha, b), ficha) -
+               heuristica3(aplicarMovimiento3(tablero, ficha, a), ficha);
+      }).slice(0, 3);
+      return alAzar(opciones, azar);
+    }
+    // Difícil: búsqueda profunda sin repetir posiciones.
+    var camino = (historial || []).slice();
+    var mejorValor = -Infinity, mejores = [];
+    movs.forEach(function (m) {
+      var siguiente = aplicarMovimiento3(tablero, ficha, m);
+      camino.push(clavePosicion(siguiente, rivalDe(ficha)));
+      var v = buscar3(siguiente, rivalDe(ficha), ficha, 6, camino, -Infinity, Infinity);
+      camino.pop();
+      v += heuristica3(siguiente, ficha) / 100;
+      if (v > mejorValor) { mejorValor = v; mejores = [m]; }
+      else if (v === mejorValor) mejores.push(m);
+    });
+    return alAzar(mejores, azar);
+  }
+
   var LogicaTresEnRaya = {
     LINEAS: LINEAS,
     tableroVacio: tableroVacio,
@@ -481,6 +626,12 @@
     jugadaQueGana: jugadaQueGana,
     mejoresJugadas: mejoresJugadas,
     elegirJugada: elegirJugada,
+    VECINAS: VECINAS,
+    contar: contar,
+    clavePosicion: clavePosicion,
+    aplicarMovimiento3: aplicarMovimiento3,
+    movimientos3: movimientos3,
+    elegirMovimiento3: elegirMovimiento3,
     // Análisis para Práctica (ver arriba)
     nombreCasilla: nombreCasilla,
     amenazas: amenazas,

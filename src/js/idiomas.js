@@ -49,12 +49,20 @@
     return CODIGOS.indexOf(codigo) !== -1;
   }
 
-  // ¿Ese idioma ya tiene textos rellenos? Mientras un idioma
-  // esté vacío, sus textos son en realidad los del español.
+  // ¿Ese idioma ya tiene textos rellenos de verdad? Con solo
+  // unos pocos textos sueltos (p. ej. la explicación del
+  // bloqueo de la dificultad, traducida a los seis), casi
+  // todo lo que se ve sigue siendo español: el idioma
+  // efectivo solo pasa a ser el suyo cuando tiene al menos
+  // la mitad de los textos del español.
   function tieneTextos(codigo) {
     var idioma = registro()[codigo];
-    return !!(idioma && idioma.textos &&
-      Object.keys(idioma.textos).length > 0);
+    var espanol = registro().es;
+    if (!idioma || !idioma.textos || !espanol || !espanol.textos) {
+      return false;
+    }
+    return Object.keys(idioma.textos).length * 2 >=
+      Object.keys(espanol.textos).length;
   }
 
   // Idioma del teléfono, para la primera vez (sin nada

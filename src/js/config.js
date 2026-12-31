@@ -26,11 +26,13 @@ window.CONFIG_JUEGO = {
 
   // Las reglas del juego, como configuración.
   reglas: {
-    // Ajustes que son reglas: se bloquean mientras hay ronda
-    // en curso (ajustes.js lee esta lista). El idioma, el
-    // tema, el sonido y la ayuda para daltonismo NO son
-    // reglas: se pueden cambiar en cualquier momento,
-    // también en mitad de partida.
+    // Ajustes que son reglas: se bloquean durante toda la
+    // partida, también entre rondas, hasta salir (ajustes.js
+    // lee esta lista). Es la única regla ajustable del juego;
+    // el modo y el tipo de práctica se eligen al entrar y no
+    // se tocan desde Ajustes. La comodidad (idioma, tema,
+    // sonido, volumen, daltonismo y velocidad de «Ver») NO
+    // son reglas: se pueden cambiar en cualquier momento.
     clavesBloqueadas: ['dificultad'],
 
     // La máquina: cuánto espera antes de responder (para que

@@ -385,12 +385,10 @@
   // ==========================================================
   function empezarRondaAyuda() {
     numeroSesion++;
-    // La dificultad se lee al empezar cada ronda: entre
-    // rondas se puede cambiar en Ajustes, como en el modo
-    // normal, y durante la ronda queda bloqueada.
-    dificultad = (window.Ajustes
-      ? window.Ajustes.obtener().dificultad
-      : dificultad) || 'medio';
+    // La dificultad NO se relee: es la capturada al entrar
+    // en «Jugar con ayuda» y manda en todas sus rondas,
+    // también tras reiniciar una. Solo cambia al salir y
+    // volver a entrar con otra elegida.
     if (avisos && avisos.nuevaRonda) avisos.nuevaRonda();
     tablero = Logica.tableroVacio();
     turno = abreRonda;
@@ -485,8 +483,7 @@
       marcadorAyuda[ganadorInfo.ficha]++;
       tituloTrozos = [[ganadorInfo.ficha === 'X'
         ? 'fin.hasGanado' : 'fin.ganaMaquina']];
-      if (ganadorInfo.ficha === 'X') window.Sonidos.acierto();
-      else window.Sonidos.fin();
+      window.Sonidos.celebracion(ganadorInfo.ficha === 'X');
     } else {
       marcadorAyuda.empates++;
       tituloTrozos = [['fin.empateTitulo']];
@@ -505,9 +502,8 @@
         textoDe(tituloTrozos) + ' ' +
         t('practica.marcador', marcadorFinal)];
     });
-    // Entre rondas, la dificultad se desbloquea (sin cartel:
-    // en práctica el comentario tiene que quedarse a la vista)
-    if (avisos && avisos.finRonda) avisos.finRonda();
+    // Entre rondas la dificultad sigue bloqueada (sin cartel:
+    // en práctica el comentario tiene que quedarse a la vista).
   }
 
   // ==========================================================
@@ -625,10 +621,9 @@
       else if (tipo === 'ayuda' && !enCurso) empezarRondaAyuda();
       else if (tipo === 'ayuda') {
         // Reiniciar a mitad: se abandona la ronda sin contar
-        // y se desbloquea la dificultad antes de empezar otra
+        // y se empieza otra con la MISMA dificultad y marcador.
         enCurso = false;
         cancelarTemporizador();
-        if (avisos && avisos.finRonda) avisos.finRonda();
         empezarRondaAyuda();
       }
     };
@@ -648,6 +643,7 @@
       tipo = tipoElegido;
       avisos = avisosDeLaBase;
       opciones = opciones || {};
+      // Capturada al entrar: manda en toda la sesión de ayuda.
       dificultad = (ajustes && ajustes.dificultad) || 'medio';
       $('practicaPanel').classList.remove('oculta');
       $('pantallaJuego').classList.add('con-practica');

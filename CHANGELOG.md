@@ -19,7 +19,47 @@ en cada subida.
 
 ## Versiones
 
+### 0.6.0 — 1 de enero de 2027 (candidata local, sin publicar)
+
+Temas como en el dominó, en la pantalla «Diseño» (un solo
+sitio): Clásico, Zoo, Navidad (gratis aquí, sin código
+oculto), Rock de los 90 y Coches clásicos, con avatar
+elegible (elefante, Papá Noel, muñeco de nieve, guitarra,
+mano rockera, volante…) que se ve en el menú y en tu caja
+del marcador y queda guardado. La decoración va por debajo
+de tarjeta y tablero, sin encogerlos, y las X y O se quedan
+siempre legibles. El arte y el sonido de cada tema (trompeta
+del elefante, «ho ho ho», riff, bocina) se descargan solo al
+elegir el tema y quedan guardados para jugar sin conexión;
+sin conexión y sin haberlo abierto, el tema se ve con sus
+colores y sin dibujos. Música de fondo por tema, apagada de
+fábrica, con volúmenes separados para música y efectos.
+Textos nuevos en los seis idiomas. El botón online bloqueado
+ahora explica al tocarlo por qué está bloqueado.
+
 > **Cambio de numeración (29 de diciembre de 2026):** hasta ahora contábamos las subidas de prueba y este juego iba por la «v4» interna. Desde hoy se usa el sistema serio de tres números y esa misma versión se ve como **0.4.0**. Es solo un cambio de nombre de la versión: no cambia cómo se juega.
+
+### 0.5.0 — 1 de enero de 2027 (candidata local, sin publicar)
+
+Nuevo modo «3 fichas», como en tablero físico: cada jugador tiene
+3 fichas, se colocan por turnos y, si nadie hace línea, se mueve
+una ficha propia a una casilla vacía vecina siguiendo las líneas
+del tablero (diagonales solo por el centro). Sin empates: se sigue
+hasta que alguien hace tres en raya, sin repetir posición ya vista
+si hay otra jugada. Contra la máquina en tres dificultades y
+1 contra 1 local; la Práctica sigue siendo del modo clásico.
+Partida en curso guardada con «Continuar» en el menú y estadísticas
+por modo. Textos nuevos en los seis idiomas.
+
+### 0.4.1 — 29 de diciembre de 2026 (candidata local, sin publicar)
+
+Corrección: la dificultad elegida al empezar una partida manda en
+todas sus rondas. Ya no se desbloquea entre rondas (ni en «Jugar con
+ayuda» ni al reiniciar una ronda de práctica): en Ajustes queda
+bloqueada, con su explicación en los seis idiomas, hasta salir de la
+partida. Idioma, tema, sonido, volumen, daltonismo y velocidad de
+«Ver una partida» siguen cambiables en mitad de partida, sin tocar
+el marcador ni lo guardado.
 
 ### 0.4.0 — 29 de diciembre de 2026
 

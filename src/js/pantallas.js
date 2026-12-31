@@ -28,18 +28,23 @@
     });
   }
 
+  // Enseña un cartel ahora (p. ej. la explicación de un
+  // botón bloqueado al tocarlo). El foco va a su botón.
+  function mostrarCartel(titulo, texto) {
+    document.getElementById('cartelTitulo').textContent = titulo;
+    document.getElementById('cartelTexto').textContent = texto;
+    document.getElementById('cartel').classList.remove('oculta');
+    var boton = document.getElementById('btnCerrarCartel');
+    if (boton && typeof boton.focus === 'function') boton.focus();
+  }
+
   // Enseña un cartel solo la primera vez que se pide con esa
   // clave. Devuelve true si lo enseñó, false si ya se había
   // enseñado (y no hace nada).
   function cartelUnaVez(clave, titulo, texto) {
     if (yaMostrados[clave]) return false;
     yaMostrados[clave] = true;
-
-    document.getElementById('cartelTitulo').textContent = titulo;
-    document.getElementById('cartelTexto').textContent = texto;
-    document.getElementById('cartel').classList.remove('oculta');
-    var boton = document.getElementById('btnCerrarCartel');
-    if (boton && typeof boton.focus === 'function') boton.focus();
+    mostrarCartel(titulo, texto);
     return true;
   }
 
@@ -73,6 +78,7 @@
 
   window.Pantallas = {
     mostrar: mostrar,
+    mostrarCartel: mostrarCartel,
     cartelUnaVez: cartelUnaVez,
     reiniciarCarteles: reiniciarCarteles,
     cerrarCartel: cerrarCartel,

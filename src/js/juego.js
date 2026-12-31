@@ -48,7 +48,10 @@
   // --- Estado: todo en un solo sitio, como manda la base ---
   var activo = false;          // hay partida de este apartado
   var modo = 'maquina';        // 'maquina' | 'local'
-  var dificultad = 'medio';    // solo para el modo máquina
+  var variante = 'clasico';    // 'clasico' | 'tres-fichas'
+  var seleccionada = -1;       // ficha elegida para mover (3 fichas)
+  var historial = [];          // posiciones vistas (3 fichas)
+  var dificultad = 'medio';    // la elegida al empezar: manda en todas las rondas
   var avisos = null;
   var tablero = Logica.tableroVacio();
   var turno = 'X';             // a quién le toca poner
@@ -80,21 +83,62 @@
   }
 
   function pintarModo() {
-    $('modoTexto').textContent = modo === 'local'
+    var texto = modo === 'local'
       ? t('partida.modoLocal')
       : t('partida.modoMaquina', { dificultad: t('dificultad.' + dificultad) });
+    if (variante === 'tres-fichas') texto += ' · ' + t('variante.tresFichas');
+    $('modoTexto').textContent = texto;
+    pintarEstadisticas();
     if ($('textoOtraRonda')) {
       $('textoOtraRonda').textContent = t('partida.otraRonda');
     }
   }
 
   // --- Pintar: la pantalla refleja el estado, nunca al revés --
+  function claveStats() { return 'tres-en-raya-stats-v1'; }
+  function leerStats() {
+    try { return JSON.parse(window.localStorage.getItem(claveStats())) || {}; }
+    catch (e) { return {}; }
+  }
+  function pintarEstadisticas() {
+    var el = $('estadisticasTexto'); if (!el) return;
+    var st = (leerStats()[variante + '-' + modo]) || { X: 0, O: 0, empates: 0 };
+    el.textContent = t('estadisticas.texto', { x: st.X || 0, empates: st.empates || 0, o: st.O || 0 });
+  }
+  function sumarEstadistica(ficha) {
+    var todas = leerStats(), clave = variante + '-' + modo;
+    todas[clave] = todas[clave] || { X: 0, O: 0, empates: 0 };
+    todas[clave][ficha ? ficha : 'empates']++;
+    try { window.localStorage.setItem(claveStats(), JSON.stringify(todas)); } catch (e) {}
+  }
+  function guardarPartida() {
+    try {
+      if (!rondaEnCurso) { window.localStorage.removeItem('tres-en-raya-partida-v1'); return; }
+      window.localStorage.setItem('tres-en-raya-partida-v1', JSON.stringify({
+        modo: modo, variante: variante, dificultad: dificultad,
+        tablero: tablero, turno: turno, abreRonda: abreRonda,
+        marcador: marcador, historial: historial
+      }));
+    } catch (e) {}
+  }
+
   function pintar(lineaGanadora) {
     lineaActual = lineaGanadora ? lineaGanadora.slice() : null;
     for (var i = 0; i < 9; i++) {
       var casilla = $('casilla' + i);
       casilla.textContent = tablero[i];
-      casilla.disabled = !rondaEnCurso || tablero[i] !== '' || esTurnoMaquina();
+      var destinos = (variante === 'tres-fichas' && seleccionada >= 0)
+        ? Logica.movimientos3(tablero, turno, historial)
+            .filter(function (m) { return m.desde === seleccionada; })
+            .map(function (m) { return m.hasta; }) : [];
+      casilla.disabled = !rondaEnCurso || esTurnoMaquina() ||
+        (variante === 'tres-fichas'
+          ? !(tablero[i] === turno && Logica.contar(tablero, turno) >= 3 ||
+              tablero[i] === '' && (Logica.contar(tablero, turno) < 3 ||
+                destinos.indexOf(i) !== -1))
+          : tablero[i] !== '');
+      casilla.classList.toggle('seleccionada', i === seleccionada);
+      casilla.classList.toggle('destino', destinos.indexOf(i) !== -1);
       casilla.classList.toggle('ficha-x', tablero[i] === 'X');
       casilla.classList.toggle('ficha-o', tablero[i] === 'O');
       casilla.classList.toggle('ganadora',
@@ -105,7 +149,9 @@
               { nombre: Logica.nombreCasilla(i), ficha: tablero[i] })
           : t('casilla.ariaVacia', { nombre: Logica.nombreCasilla(i) })) +
         (lineaGanadora && lineaGanadora.indexOf(i) !== -1
-          ? t('casilla.ariaGanadora') : ''));
+          ? t('casilla.ariaGanadora') : '') +
+        (i === seleccionada ? t('casilla.ariaSeleccionada') : '') +
+        (destinos.indexOf(i) !== -1 ? t('casilla.ariaDestino') : ''));
     }
 
     $('marcadorXNombre').textContent =
@@ -146,9 +192,13 @@
     var deMaquina = esTurnoMaquina();
     turnoTrozos = function () {
       var simbolo = turnoActual === 'X' ? '✕ ' : '○ ';
-      return deMaquina
-        ? [simbolo, ['turno.maquina']]
-        : [simbolo, ['turno.de', { nombre: nombreDe(turnoActual) }]];
+      if (deMaquina) return [simbolo, ['turno.maquina']];
+      if (variante === 'tres-fichas') {
+        return [simbolo, [Logica.contar(tablero, turnoActual) < 3
+          ? 'turno.ponerFicha' : 'turno.moverFicha',
+          { nombre: nombreDe(turnoActual) }]];
+      }
+      return [simbolo, ['turno.de', { nombre: nombreDe(turnoActual) }]];
     };
     $('turnoTexto').textContent = textoDe(turnoTrozos);
     anunciar(function () {
@@ -162,10 +212,12 @@
   // --- Flujo de una ronda ---
   function empezarRonda() {
     numeroRonda++;
-    // Avisar a la base: hay ronda en curso, reglas bloqueadas.
+    // Avisar a la base: sigue la misma partida, reglas bloqueadas.
     if (avisos && avisos.nuevaRonda) avisos.nuevaRonda();
     tablero = Logica.tableroVacio();
+    seleccionada = -1;
     turno = abreRonda;
+    historial = [Logica.clavePosicion(tablero, turno)];
     rondaEnCurso = true;
     ultimoFin = null;
     pintar(null);
@@ -173,11 +225,15 @@
     decirTurno(function () {
       return [['turno.nuevaRonda', { nombre: nombreDe(abre) }]];
     });
+    guardarPartida();
     if (esTurnoMaquina()) programarMaquina();
   }
 
   function terminarRonda(ganadorInfo) {
     rondaEnCurso = false;
+    seleccionada = -1;
+    sumarEstadistica(ganadorInfo ? ganadorInfo.ficha : null);
+    guardarPartida();
     var tituloTrozos, textoTrozos;
 
     if (ganadorInfo) {
@@ -192,11 +248,10 @@
         };
       }
       textoTrozos = [['fin.lineaSenalada', { ficha: fichaGanadora }]];
-      if (modo === 'maquina' && ganadorInfo.ficha === 'X') {
-        window.Sonidos.acierto();
-      } else {
-        window.Sonidos.fin();
-      }
+      // Al ganar suena el tema elegido (trompeta, ho ho ho,
+      // riff, bocina); en Clásico, las notas de siempre.
+      window.Sonidos.celebracion(
+        modo === 'maquina' && ganadorInfo.ficha === 'X');
     } else {
       marcador.empates++;
       tituloTrozos = [['fin.empateTitulo']];
@@ -223,29 +278,37 @@
     abreRonda = Logica.rivalDe(abreRonda);
 
     // Cartel de fin: la base lo enseña una sola vez por
-    // ronda y desbloquea la dificultad entre rondas.
+    // ronda. La dificultad NO se desbloquea entre rondas:
+    // solo al salir de la partida.
     avisos.fin(textoDe(tituloTrozos), textoDe(textoTrozos));
   }
 
-  function ponerFicha(i) {
+  function ponerFicha(i, desde) {
     if (!rondaEnCurso || tablero[i] !== '') return;
     var fichaPuesta = turno;
+    if (desde >= 0) tablero[desde] = '';
     tablero[i] = turno;
+    seleccionada = -1;
     window.Sonidos.clic();
 
     var g = Logica.ganador(tablero);
     if (g) { terminarRonda(g); return; }
-    if (Logica.esEmpate(tablero)) { terminarRonda(null); return; }
+    if (variante === 'clasico' && Logica.esEmpate(tablero)) {
+      terminarRonda(null); return;
+    }
 
     turno = Logica.rivalDe(turno);
+    historial.push(Logica.clavePosicion(tablero, turno));
     pintar(null);
     decirTurno(function () {
-      return [['turno.pone', {
+      return [[desde >= 0 ? 'turno.mueve' : 'turno.pone', {
         nombre: nombreDe(fichaPuesta),
         ficha: fichaPuesta,
-        casilla: Logica.nombreCasilla(i)
+        casilla: Logica.nombreCasilla(i),
+        origen: desde >= 0 ? Logica.nombreCasilla(desde) : ''
       }]];
     });
+    guardarPartida();
     if (esTurnoMaquina()) programarMaquina();
   }
 
@@ -262,21 +325,39 @@
       // Si la ronda ya no es esta (saliste, o empezó otra),
       // esta jugada programada se descarta.
       if (ronda !== numeroRonda || !rondaEnCurso || !esTurnoMaquina()) return;
-      var jugada = Logica.elegirJugada(tablero, 'O', dificultad, Math.random);
-      if (jugada !== -1) ponerFicha(jugada);
+      if (variante === 'tres-fichas') {
+        var mov = Logica.elegirMovimiento3(tablero, 'O', dificultad, Math.random, historial);
+        if (mov) ponerFicha(mov.hasta, mov.desde);
+      } else {
+        var jugada = Logica.elegirJugada(tablero, 'O', dificultad, Math.random);
+        if (jugada !== -1) ponerFicha(jugada, -1);
+      }
     }, espera);
   }
 
   function tocarCasilla(i) {
-    // En modo máquina, tu dedo solo juega en tu turno.
-    if (esTurnoMaquina()) return;
-    ponerFicha(i);
+    if (esTurnoMaquina() || !rondaEnCurso) return;
+    if (variante !== 'tres-fichas' || Logica.contar(tablero, turno) < 3) {
+      ponerFicha(i, -1); return;
+    }
+    if (tablero[i] === turno) {
+      seleccionada = seleccionada === i ? -1 : i;
+      window.Sonidos.clic(); pintar(null); decirTurno(null); return;
+    }
+    if (seleccionada >= 0 && tablero[i] === '') {
+      var legal = Logica.movimientos3(tablero, turno, historial).some(
+        function (m) { return m.desde === seleccionada && m.hasta === i; });
+      if (legal) ponerFicha(i, seleccionada);
+    }
   }
 
   window.Juego = {
-    iniciar: function (modoElegido, ajustes, avisosDeLaBase) {
+    iniciar: function (modoElegido, ajustes, avisosDeLaBase, opciones) {
       activo = true;
       modo = modoElegido;
+      variante = (opciones && opciones.variante) || 'clasico';
+      // Se captura una sola vez, al empezar la partida: los
+      // cambios de Ajustes durante la serie no la alteran.
       dificultad = ajustes.dificultad || 'medio';
       avisos = avisosDeLaBase;
       marcador = { X: 0, O: 0, empates: 0 };
@@ -301,7 +382,18 @@
         if (!rondaEnCurso) empezarRonda();
       };
 
-      empezarRonda();
+      if (opciones && opciones.guardada) {
+        var g = opciones.guardada;
+        tablero = g.tablero.slice(); turno = g.turno;
+        abreRonda = g.abreRonda; marcador = g.marcador;
+        historial = g.historial || [Logica.clavePosicion(tablero, turno)];
+        rondaEnCurso = true; seleccionada = -1;
+        numeroRonda++;
+        pintar(null); decirTurno(null);
+        if (esTurnoMaquina()) programarMaquina();
+      } else {
+        empezarRonda();
+      }
     },
 
     // Cambiar de idioma en mitad de partida: se repintan

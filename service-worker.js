@@ -19,6 +19,13 @@
 // importado y descarga la versión nueva entera.
 importScripts('./src/js/version.js');
 const CACHE_NAME = 'tres-en-raya-cache-b' + globalThis.CACHE_BUILD_JUEGO;
+// Los temas abiertos (arte/sonido/música) viven en su propia
+// caché, que NO se borra al subir versión: un tema ya
+// descargado sigue disponible sin conexión. Los archivos de
+// tema (src/js/temas/tema-*.js) NO van en la lista de abajo
+// a propósito: se descargan solo al elegir el tema (carga
+// perezosa) y se guardan aquí al pasar por la red.
+const TEMAS_CACHE = 'tres-en-raya-temas-v1';
 
 // Todos los archivos del juego. Si añades un archivo nuevo
 // (un css, un js, una imagen), añádelo también a esta lista,
@@ -43,6 +50,7 @@ const ASSETS_TO_CACHE = [
   './src/js/idiomas.js',
   './src/js/ajustes.js',
   './src/js/sonidos.js',
+  './src/js/temas.js',
   './src/js/pantallas.js',
   './src/js/logica.js',
   './src/js/juego.js',
@@ -80,7 +88,9 @@ self.addEventListener('activate', (event) => {
 
 // Peticiones: primero la copia guardada (rápido y sin red).
 // Sin actualizar en segundo plano, para no mezclar archivos
-// de dos versiones.
+// de dos versiones. La única excepción son los archivos de
+// tema (carga perezosa): al descargarlos por primera vez se
+// guardan en la caché de temas para jugar sin conexión.
 self.addEventListener('fetch', (event) => {
   if (!event.request.url.startsWith('http')) return;
 
@@ -96,7 +106,15 @@ self.addEventListener('fetch', (event) => {
             .then((shell) => shell || fetch(event.request));
         }
 
-        return fetch(event.request).catch(() =>
+        return fetch(event.request).then((respuesta) => {
+          const esTema = event.request.url.includes('/src/js/temas/tema-');
+          if (esTema && respuesta.ok) {
+            const copia = respuesta.clone();
+            caches.open(TEMAS_CACHE)
+              .then((cache) => cache.put(event.request, copia));
+          }
+          return respuesta;
+        }).catch(() =>
           new Response('Sin conexión', { status: 503, statusText: 'Service Unavailable' })
         );
       })
