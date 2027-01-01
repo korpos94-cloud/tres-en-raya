@@ -32,34 +32,36 @@
     <div id="decoracionTema" aria-hidden="true"></div>
 
     <!-- ============ PANTALLA DE INICIO / MENÚ ============ -->
-    <section class="pantalla" id="pantallaMenu">
-      <div class="tarjeta">
-        <!-- Tu avatar (se elige en Diseño): al tocarlo suena
-             el sonido del tema -->
+    <section class="pantalla pantalla-con-barra" id="pantallaMenu">
+      <div class="tarjeta tarjeta-menu">
         <button class="avatar-insignia" id="btnAvatarMenu" type="button"
                 data-i18n-aria-label="diseno.sonidoTema">
           <img id="avatarMenuImg" class="oculta" alt="" />
           <span id="avatarMenuSimbolo" aria-hidden="true">✕</span>
         </button>
         <h1 id="tituloJuego" data-i18n="juego.titulo"></h1>
-        <p class="subtitulo" id="subtituloJuego" data-i18n="juego.subtitulo"></p>
-
-        <div class="botones">
+        <p class="subtitulo subtitulo-corto" data-i18n="juego.subtituloCorto"></p>
+        <div class="segmentado" role="group" data-i18n-aria-label="menu.variante">
+          <button type="button" id="btnModoClasico" class="segmento" aria-pressed="true">✕○ <span data-i18n="variante.clasico"></span></button>
+          <button type="button" id="btnModoTres" class="segmento" aria-pressed="false">●●● <span data-i18n="variante.tresFichas"></span></button>
+        </div>
+        <div class="botones botones-menu">
           <button class="boton boton-principal" id="btnJugarMaquina">
             <span aria-hidden="true">🤖</span> <span data-i18n="menu.jugarMaquina"></span>
+            <span class="boton-detalle" id="detalleMaquina"></span>
           </button>
-
-          <div class="fila-ajuste">
-            <label for="menuVariante" data-i18n="menu.variante"></label>
-            <select id="menuVariante">
-              <option value="clasico" selected data-i18n="variante.clasico"></option>
-              <option value="tres-fichas" data-i18n="variante.tresFichas"></option>
-            </select>
-          </div>
           <button class="boton oculta" id="btnContinuar">
-            <span aria-hidden="true">▶️</span> <span data-i18n="menu.continuar"></span>
+            <span aria-hidden="true">▶</span> <span data-i18n="menu.continuar"></span>
           </button>
-          <div class="fila-ajuste">
+          <button class="boton" id="btnJugarLocal">
+            <span aria-hidden="true">👥</span> <span data-i18n="menu.jugarLocal"></span>
+          </button>
+          <div class="fila-botones">
+            <button class="boton" id="btnPractica"><span aria-hidden="true">★</span> <span data-i18n="menu.practica"></span></button>
+            <button class="boton" id="btnAjustes"><span aria-hidden="true">⚙</span> <span data-i18n="menu.ajustes"></span></button>
+            <button class="boton" id="btnComoSeJuega"><span aria-hidden="true">?</span> <span data-i18n="menu.comoSeJuega"></span></button>
+          </div>
+          <div class="fila-ajuste fila-dificultad">
             <label for="menuDificultad" data-i18n="menu.dificultadMaquina"></label>
             <select id="menuDificultad">
               <option value="facil" data-i18n="dificultad.facil"></option>
@@ -67,33 +69,19 @@
               <option value="dificil" data-i18n="dificultad.dificil"></option>
             </select>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <button class="boton" id="btnJugarLocal">
-            <span aria-hidden="true">👥</span> <span data-i18n="menu.jugarLocal"></span>
-          </button>
-
-          <!-- Online: bloqueado hasta prepararlo de verdad.
-               No lleva disabled a propósito: al tocarlo explica
-               por qué está bloqueado (patrón de tus juegos) -->
-          <button class="boton boton-bloqueado" id="btnJugarOnline"
-                  aria-disabled="true"
-                  data-i18n-title="menu.proximamente">
+    <!-- Próximamente: online bloqueado, explicado -->
+    <section class="pantalla pantalla-con-barra oculta" id="pantallaProximamente">
+      <div class="tarjeta tarjeta-menu">
+        <h2 data-i18n="menu.proximamente"></h2>
+        <p class="subtitulo" data-i18n="menu.onlineExplicacion"></p>
+        <div class="botones">
+          <button class="boton boton-bloqueado" id="btnJugarOnline" aria-disabled="true">
             <span aria-hidden="true">🌐</span> <span data-i18n="menu.jugarOnline"></span>
             <span class="etiqueta" data-i18n="menu.proximamente"></span>
-          </button>
-
-          <button class="boton" id="btnPractica">
-            <span aria-hidden="true">🎓</span> <span data-i18n="menu.practica"></span>
-          </button>
-
-          <button class="boton" id="btnDiseno">
-            <span aria-hidden="true">🎨</span> <span data-i18n="menu.diseno"></span>
-          </button>
-          <button class="boton" id="btnAjustes">
-            <span aria-hidden="true">⚙️</span> <span data-i18n="menu.ajustes"></span>
-          </button>
-          <button class="boton" id="btnComoSeJuega">
-            <span aria-hidden="true">❓</span> <span data-i18n="menu.comoSeJuega"></span>
           </button>
         </div>
       </div>
@@ -111,14 +99,6 @@
           <button class="boton" id="btnPracticaAyuda">
             <span aria-hidden="true">💡</span> <span data-i18n="practicaMenu.ayuda"></span>
           </button>
-          <div class="fila-ajuste">
-            <label for="practicaDificultad" data-i18n="practicaMenu.dificultadAyuda"></label>
-            <select id="practicaDificultad">
-              <option value="facil" data-i18n="dificultad.facil"></option>
-              <option value="medio" selected data-i18n="dificultad.medio"></option>
-              <option value="dificil" data-i18n="dificultad.dificil"></option>
-            </select>
-          </div>
           <button class="boton" id="btnPracticaSituaciones">
             <span aria-hidden="true">🧩</span> <span data-i18n="practicaMenu.situaciones"></span>
           </button>
@@ -186,66 +166,28 @@
     <!-- ============ AJUSTES ============ -->
     <section class="pantalla oculta" id="pantallaAjustes">
       <div class="tarjeta">
-        <h2><span aria-hidden="true">⚙️</span> <span data-i18n="ajustes.titulo"></span></h2>
+        <h2><span aria-hidden="true">⚙</span> <span data-i18n="ajustes.titulo"></span></h2>
         <p class="nota" id="notaBloqueo"></p>
-
-        <div class="fila-ajuste">
-          <label for="ajIdioma" data-i18n="ajustes.idioma"></label>
-          <!-- Los seis idiomas los pone idiomas.js, cada uno
-               con su nombre en su propio idioma -->
-          <select id="ajIdioma"></select>
-        </div>
-
-        <!-- El tema y el avatar se eligen en UN solo sitio:
-             la pantalla «Diseño» (este botón solo lleva allí) -->
-        <button class="boton" id="btnDisenoAjustes">
-          <span aria-hidden="true">🎨</span> <span data-i18n="menu.diseno"></span>
-        </button>
-
-        <div class="fila-ajuste">
-          <label for="ajSonido" data-i18n="ajustes.sonidos"></label>
-          <input type="checkbox" id="ajSonido" checked />
-        </div>
-
-        <div class="fila-ajuste">
-          <label for="ajMusica" data-i18n="ajustes.musica"></label>
-          <input type="checkbox" id="ajMusica" />
-        </div>
-
-        <div class="fila-ajuste">
-          <label for="ajDaltonismo" data-i18n="ajustes.daltonismo"></label>
-          <input type="checkbox" id="ajDaltonismo" />
-        </div>
-
-        <div class="fila-ajuste">
-          <label for="ajVolumen" data-i18n="ajustes.volumenEfectos"></label>
-          <input type="range" id="ajVolumen" min="0" max="100" value="70"
-                 data-i18n-aria-label="ajustes.volumenEfectos" />
-        </div>
-
-        <div class="fila-ajuste">
-          <label for="ajVolumenMusica" data-i18n="ajustes.volumenMusica"></label>
-          <input type="range" id="ajVolumenMusica" min="0" max="100" value="50"
-                 data-i18n-aria-label="ajustes.volumenMusica" />
-        </div>
-
-        <div class="fila-ajuste">
-          <label for="ajDificultad" data-i18n="ajustes.dificultadRegla"></label>
-          <select id="ajDificultad">
-            <option value="facil" data-i18n="dificultad.facil"></option>
-            <option value="medio" selected data-i18n="dificultad.medio"></option>
-            <option value="dificil" data-i18n="dificultad.dificil"></option>
-          </select>
-        </div>
-
-        <button class="boton" id="btnVolverAjustes">
-          <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
-        </button>
+        <h3 class="categoria" data-i18n="ajustes.catReglas"></h3>
+        <p class="nota nota-izquierda" id="dificultadActualTexto"></p>
+        <h3 class="categoria" data-i18n="ajustes.catSonidoImagen"></h3>
+        <div class="fila-ajuste"><label for="ajSonido" data-i18n="ajustes.sonidos"></label><input type="checkbox" id="ajSonido" checked /></div>
+        <div class="fila-ajuste"><label for="ajMusica" data-i18n="ajustes.musica"></label><input type="checkbox" id="ajMusica" /></div>
+        <div class="fila-ajuste"><label for="ajVolumen" data-i18n="ajustes.volumenEfectos"></label><span class="control-volumen"><input type="range" id="ajVolumen" min="0" max="100" value="70" data-i18n-aria-label="ajustes.volumenEfectos" /><output id="ajVolumenValor">70%</output></span></div>
+        <div class="fila-ajuste"><label for="ajVolumenMusica" data-i18n="ajustes.volumenMusica"></label><span class="control-volumen"><input type="range" id="ajVolumenMusica" min="0" max="100" value="50" data-i18n-aria-label="ajustes.volumenMusica" /><output id="ajVolumenMusicaValor">50%</output></span></div>
+        <div class="fila-ajuste"><label for="ajPantallaCompleta" data-i18n="ajustes.pantallaCompleta"></label><input type="checkbox" id="ajPantallaCompleta" /></div>
+        <h3 class="categoria" data-i18n="ajustes.catAccesibilidad"></h3>
+        <div class="fila-ajuste"><label for="ajDaltonismo" data-i18n="ajustes.daltonismo"></label><input type="checkbox" id="ajDaltonismo" /></div>
+        <h3 class="categoria" data-i18n="ajustes.catGeneral"></h3>
+        <div class="fila-ajuste"><label for="ajIdioma" data-i18n="ajustes.idioma"></label><select id="ajIdioma"></select></div>
+        <button class="boton" id="btnBorrarEstadisticas"><span data-i18n="ajustes.borrarEstadisticas"></span></button>
+        <p class="nota" id="anunciosAjustes" aria-live="polite"></p>
+        <button class="boton" id="btnVolverAjustes"><span aria-hidden="true">⬅</span> <span data-i18n="comun.volver"></span></button>
       </div>
     </section>
 
     <!-- ============ DISEÑO (tema y avatar, un solo sitio) ============ -->
-    <section class="pantalla oculta" id="pantallaDiseno">
+    <section class="pantalla pantalla-con-barra oculta" id="pantallaDiseno">
       <div class="tarjeta">
         <h2><span aria-hidden="true">🎨</span> <span data-i18n="diseno.titulo"></span></h2>
         <p class="subtitulo" data-i18n="diseno.subtitulo"></p>
@@ -263,9 +205,6 @@
         <p class="nota" id="anunciosDiseno" aria-live="polite"
            aria-atomic="true"></p>
 
-        <button class="boton" id="btnVolverDiseno">
-          <span aria-hidden="true">⬅️</span> <span data-i18n="comun.volver"></span>
-        </button>
       </div>
     </section>
 
@@ -305,16 +244,16 @@
               <span class="marcador-nombre">
                 <img id="avatarMarcadorImg" class="avatar-marcador oculta" alt="" />
                 <span id="avatarMarcadorSimbolo" aria-hidden="true">✕</span>
-                <span id="marcadorXNombre" data-i18n="jugador.tu"></span>
+                <span id="marcadorXNombre" data-i18n="jugador.tu"></span><span class="abre-insignia oculta" id="abreX" data-i18n="partida.abre"></span>
               </span>
               <span class="marcador-numero" id="marcadorX">0</span>
             </div>
-            <div class="marcador-caja">
+            <div class="marcador-caja" id="marcadorCajaEmpates">
               <span class="marcador-nombre" id="marcadorEmpatesNombre" data-i18n="jugador.empates"></span>
               <span class="marcador-numero" id="marcadorEmpates">0</span>
             </div>
             <div class="marcador-caja" id="marcadorCajaO">
-              <span class="marcador-nombre" id="marcadorONombre" data-i18n="jugador.maquinaMarcador"></span>
+              <span class="marcador-nombre"><img id="avatarRivalImg" class="avatar-marcador oculta" alt="" /><span id="avatarRivalSimbolo" aria-hidden="true">🤖</span><span id="marcadorONombre" data-i18n="jugador.maquinaMarcador"></span><span class="abre-insignia oculta" id="abreO" data-i18n="partida.abre"></span></span>
               <span class="marcador-numero" id="marcadorO">0</span>
             </div>
           </div>
@@ -361,6 +300,10 @@
             </div>
           </div>
 
+          <div class="fila-botones fila-ayuda-partida" id="filaAyudaPartida">
+            <button class="boton boton-pequeno" id="btnPista"><span aria-hidden="true">★</span> <span data-i18n="partida.pista"></span></button>
+            <button class="boton boton-pequeno" id="btnDeshacer"><span aria-hidden="true">↩</span> <span data-i18n="partida.deshacer"></span></button>
+          </div>
           <button class="boton boton-principal oculta" id="btnOtraRonda">
             <span aria-hidden="true">🔄</span> <span id="textoOtraRonda" data-i18n="partida.otraRonda"></span>
           </button>
@@ -369,6 +312,8 @@
         <!-- Cada casilla recibe su nombre para lector de
              pantalla desde juego.js/practica.js, en el idioma
              elegido («Casilla central, vacía») -->
+        <div class="tablero-envoltura" id="tableroEnvoltura">
+        <svg class="lineas-vecindad oculta" id="lineasVecindad" viewBox="0 0 300 300" aria-hidden="true"></svg>
         <div class="rejilla" role="group" data-i18n-aria-label="tablero.aria">
           <button class="casilla" id="casilla0"></button>
           <button class="casilla" id="casilla1"></button>
@@ -380,8 +325,17 @@
           <button class="casilla" id="casilla7"></button>
           <button class="casilla" id="casilla8"></button>
         </div>
+        <svg class="linea-ganadora-svg oculta" id="lineaGanadoraSvg" viewBox="0 0 300 300" aria-hidden="true"><line id="lineaGanadoraTrazo" x1="0" y1="0" x2="0" y2="0" /></svg>
+        </div>
       </div>
     </section>
+
+    <div id="celebracionTema" aria-hidden="true"></div>
+    <nav class="barra-inferior" id="barraInferior" data-i18n-aria-label="menu.barraAria">
+      <button type="button" id="navDiseno"><span aria-hidden="true">🎨</span><span data-i18n="menu.diseno"></span></button>
+      <button type="button" id="navInicio" aria-current="page"><span aria-hidden="true">⌂</span><span data-i18n="menu.inicio"></span></button>
+      <button type="button" id="navProximamente"><span aria-hidden="true">🌐</span><span data-i18n="menu.proximamente"></span></button>
+    </nav>
 
     <!-- Cartel que se muestra una sola vez (fin de partida…) -->
     <div class="velo oculta" id="cartel">

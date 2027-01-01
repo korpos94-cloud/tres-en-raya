@@ -34,6 +34,7 @@
   // cada ronda terminada enseña su cartel una sola vez: por
   // eso la clave lleva el número de ronda.
   var rondasTerminadas = 0;
+  var varianteElegida = 'clasico'; // clásico o 3 fichas (Inicio)
 
   function $(id) { return document.getElementById(id); }
   function t(clave, parametros) { return window.Idiomas.t(clave, parametros); }
@@ -98,6 +99,33 @@
           texto.classList.remove('oculta');
         }
       });
+    // Avatar del rival: el del tema que no sea el tuyo
+    var tema = window.Temas.temaPorId(window.Ajustes.obtener().tema);
+    var rival = tema.avatares.filter(function (a) {
+      return a.id !== window.Ajustes.obtener().avatar;
+    })[0];
+    if (rival && $('avatarRivalImg')) {
+      var avRival = window.Temas.avatarPorId(rival.id);
+      var imgRival = window.Temas.imagenAvatar(avRival);
+      if (imgRival) {
+        $('avatarRivalImg').src = imgRival;
+        $('avatarRivalImg').classList.remove('oculta');
+        $('avatarRivalSimbolo').classList.add('oculta');
+      } else {
+        $('avatarRivalImg').classList.add('oculta');
+        $('avatarRivalSimbolo').textContent = rival.simbolo || '🤖';
+        $('avatarRivalSimbolo').classList.remove('oculta');
+      }
+    }
+  }
+
+  function pintarModoElegido() {
+    $('btnModoClasico').setAttribute('aria-pressed', varianteElegida === 'clasico' ? 'true' : 'false');
+    $('btnModoTres').setAttribute('aria-pressed', varianteElegida === 'tres-fichas' ? 'true' : 'false');
+    var a = window.Ajustes.obtener();
+    $('detalleMaquina').textContent =
+      t('variante.' + (varianteElegida === 'tres-fichas' ? 'tresFichas' : 'clasico')) +
+      ' · ' + t('dificultad.' + a.dificultad);
   }
 
   // --- Pantalla Diseño: tema y avatar en UN solo sitio ---
@@ -225,6 +253,7 @@
     // Diseño y avatar también se repintan en el idioma nuevo
     pintarDiseno();
     pintarAvatares();
+    pintarModoElegido();
 
     // Botones de situaciones: número y título en el idioma
     botonesSituaciones.forEach(function (boton, indice) {
@@ -263,9 +292,7 @@
     $('ajDaltonismo').checked = a.daltonismo;
     $('ajVolumen').value = Math.round(a.volumen * 100);
     $('ajVolumenMusica').value = Math.round(a.volumenMusica * 100);
-    $('ajDificultad').value = a.dificultad;
     $('menuDificultad').value = a.dificultad;
-    if ($('practicaDificultad')) $('practicaDificultad').value = a.dificultad;
 
     // Las reglas se bloquean durante toda la partida (también
     // entre rondas, hasta salir); la comodidad —idioma, tema,
@@ -277,11 +304,16 @@
     $('ajDaltonismo').disabled = false;
     $('ajVolumen').disabled = false;
     $('ajVolumenMusica').disabled = false;
-    $('ajDificultad').disabled = partidaEnCurso;
-    $('menuDificultad').disabled = partidaEnCurso;
-    if ($('practicaDificultad')) {
-      $('practicaDificultad').disabled = partidaEnCurso;
+    if ($('ajPantallaCompleta')) {
+      $('ajPantallaCompleta').checked = !!a.pantallaCompleta;
+      $('ajPantallaCompleta').disabled = false;
     }
+    if ($('ajVolumenValor')) $('ajVolumenValor').textContent = Math.round(a.volumen * 100) + '%';
+    if ($('ajVolumenMusicaValor')) $('ajVolumenMusicaValor').textContent = Math.round(a.volumenMusica * 100) + '%';
+    if ($('dificultadActualTexto')) $('dificultadActualTexto').textContent =
+      t('ajustes.dificultadActual', { dificultad: t('dificultad.' + a.dificultad) });
+    pintarModoElegido();
+    $('menuDificultad').disabled = partidaEnCurso;
     $('notaBloqueo').textContent = partidaEnCurso
       ? t('ajustes.notaBloqueo')
       : '';
@@ -305,12 +337,25 @@
       pintarDiseno();
     }
     if (resultado.ok && clave === 'daltonismo') aplicarDaltonismo(valor);
+    if (resultado.ok && clave === 'pantallaCompleta') aplicarPantallaCompleta(valor);
     if (resultado.ok && clave === 'sonido' && valor) window.Sonidos.clic();
     if (resultado.ok && (clave === 'sonido' || clave === 'musica' ||
         clave === 'volumenMusica')) {
       window.Sonidos.actualizarMusica();
     }
     pintarAjustes(); // si no se pudo, la pantalla vuelve a lo guardado
+  }
+
+  function aplicarPantallaCompleta(activa) {
+    try {
+      if (activa && document.documentElement.requestFullscreen &&
+          !document.fullscreenElement) {
+        var pr = document.documentElement.requestFullscreen();
+        if (pr && pr.catch) pr.catch(function () {});
+      } else if (!activa && document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen();
+      }
+    } catch (e) {}
   }
 
   // --- Partida ---
@@ -349,7 +394,7 @@
         pintarAjustes();
       },
       salir: salirAlMenu
-    }, { variante: guardada ? guardada.variante : $('menuVariante').value,
+    }, { variante: guardada ? guardada.variante : varianteElegida,
          guardada: guardada || null });
   }
 
@@ -449,9 +494,19 @@
     // se prepare de verdad (servidor, cuentas: decisiones
     // tuyas); al tocarlo explica por qué, como en el dominó.
     $('btnJugarOnline').onclick = function () {
+      window.Sonidos.bloqueado();
       window.Pantallas.mostrarCartel(t('menu.jugarOnline'),
         t('menu.onlineExplicacion'));
     };
+    $('btnModoClasico').onclick = function () {
+      varianteElegida = 'clasico'; window.Sonidos.clic(); pintarModoElegido();
+    };
+    $('btnModoTres').onclick = function () {
+      varianteElegida = 'tres-fichas'; window.Sonidos.clic(); pintarModoElegido();
+    };
+    $('navInicio').onclick = function () { window.Pantallas.mostrar('pantallaMenu'); };
+    $('navDiseno').onclick = function () { abrirDiseno('pantallaMenu'); };
+    $('navProximamente').onclick = function () { window.Pantallas.mostrar('pantallaProximamente'); };
     // Diseño: un solo sitio para tema y avatar. Se llega
     // desde el menú o desde Ajustes (también en partida) y
     // se vuelve a donde estabas.
@@ -460,16 +515,10 @@
       pintarDiseno();
       window.Pantallas.mostrar('pantallaDiseno');
     }
-    $('btnDiseno').onclick = function () { abrirDiseno('pantallaMenu'); };
-    $('btnDisenoAjustes').onclick = function () {
-      abrirDiseno('pantallaAjustes');
-    };
-    $('btnVolverDiseno').onclick = function () {
-      window.Pantallas.mostrar(origenDiseno);
-    };
     // Tocar tu avatar en el menú: suena el sonido del tema
     $('btnAvatarMenu').onclick = function () {
       window.Sonidos.sonidoTema();
+      window.Temas.celebrar(window.Ajustes.obtener().tema);
     };
     $('btnAjustes').onclick = function () { window.Pantallas.mostrar('pantallaAjustes'); };
     $('btnComoSeJuega').onclick = function () { window.Pantallas.mostrar('pantallaComoSeJuega'); };
@@ -487,13 +536,29 @@
     $('ajSonido').onchange = function () { cambiarAjuste('sonido', this.checked); };
     $('ajMusica').onchange = function () { cambiarAjuste('musica', this.checked); };
     $('ajDaltonismo').onchange = function () { cambiarAjuste('daltonismo', this.checked); };
-    $('ajVolumen').onchange = function () { cambiarAjuste('volumen', this.value / 100); };
+    $('ajVolumen').oninput = function () {
+      $('ajVolumenValor').textContent = this.value + '%';
+    };
+    $('ajVolumen').onchange = function () {
+      cambiarAjuste('volumen', this.value / 100);
+      window.Sonidos.clic(); // sonido de prueba al soltar
+    };
+    $('ajVolumenMusica').oninput = function () {
+      $('ajVolumenMusicaValor').textContent = this.value + '%';
+      cambiarAjuste('volumenMusica', this.value / 100);
+    };
+    $('ajPantallaCompleta').onchange = function () {
+      cambiarAjuste('pantallaCompleta', this.checked);
+    };
+    $('btnBorrarEstadisticas').onclick = function () {
+      try { window.localStorage.removeItem('tres-en-raya-stats-v1'); } catch (e) {}
+      $('anunciosAjustes').textContent = t('ajustes.estadisticasBorradas');
+      window.Sonidos.deshacer();
+    };
     $('ajVolumenMusica').onchange = function () {
       cambiarAjuste('volumenMusica', this.value / 100);
     };
-    $('ajDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
     $('menuDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
-    $('practicaDificultad').onchange = function () { cambiarAjuste('dificultad', this.value); };
 
     // Todos los textos, en el idioma que toque
     pintarTextos();
@@ -512,13 +577,14 @@
   var toqueEsScroll = false;
   document.addEventListener('pointerdown', function (evento) {
     var boton = evento.target && evento.target.closest
-      ? evento.target.closest('.tarjeta button') : null;
+      ? evento.target.closest('.tarjeta button, .barra-inferior button') : null;
     toqueInicio = boton
       ? { x: evento.clientX, y: evento.clientY } : null;
     toqueEsScroll = false;
     // Primer toque: si la música venía encendida de antes,
     // ahora el navegador ya deja sonar.
     window.Sonidos.actualizarMusica();
+    if (window.Ajustes.obtener().pantallaCompleta) aplicarPantallaCompleta(true);
   }, true);
   document.addEventListener('pointermove', function (evento) {
     if (!toqueInicio) return;
@@ -529,7 +595,7 @@
   }, true);
   document.addEventListener('click', function (evento) {
     if (toqueEsScroll && evento.target && evento.target.closest &&
-        evento.target.closest('.tarjeta button')) {
+        evento.target.closest('.tarjeta button, .barra-inferior button')) {
       evento.preventDefault();
       evento.stopPropagation();
     }

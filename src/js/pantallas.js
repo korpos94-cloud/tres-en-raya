@@ -26,6 +26,19 @@
     document.querySelectorAll('.pantalla').forEach(function (p) {
       p.classList.toggle('oculta', p.id !== idPantalla);
     });
+    document.documentElement.setAttribute('data-pantalla', idPantalla);
+    var barra = document.getElementById('barraInferior');
+    if (barra) {
+      var conBarra = ['pantallaMenu','pantallaDiseno','pantallaProximamente'];
+      barra.classList.toggle('oculta', conBarra.indexOf(idPantalla) === -1);
+      [['navInicio','pantallaMenu'],['navDiseno','pantallaDiseno'],
+       ['navProximamente','pantallaProximamente']].forEach(function (par) {
+        var b = document.getElementById(par[0]);
+        if (!b) return;
+        if (par[1] === idPantalla) b.setAttribute('aria-current','page');
+        else if (b.removeAttribute) b.removeAttribute('aria-current');
+      });
+    }
   }
 
   // Enseña un cartel ahora (p. ej. la explicación de un

@@ -348,3 +348,42 @@
 @media (prefers-reduced-motion: reduce) {
   .casilla { transition: none !important; animation: none !important; }
 }
+
+/* --- 0.7.0 tablero físico, fichas del tema, animaciones --- */
+.tablero-envoltura{position:relative;order:3}
+.rejilla{background:color-mix(in srgb,var(--borde) 72%,#000);padding:10px;border-radius:22px;gap:8px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.35)}
+.casilla{border-radius:14px;background:color-mix(in srgb,var(--tarjeta) 88%,#fff 4%);box-shadow:inset 0 3px 8px rgba(0,0,0,.45);overflow:hidden}
+.ficha{display:inline-block;line-height:1;animation:ponerFicha .28s cubic-bezier(.2,1.6,.4,1)}
+@keyframes ponerFicha{0%{transform:scale(.2) rotate(-14deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+[data-tema="zoo"] .ficha-x{color:#a3e635;text-shadow:2px 2px 0 #365314}
+[data-tema="zoo"] .ficha-o{color:#fbbf24;text-shadow:2px 2px 0 #713f12}
+[data-tema="navidad"] .ficha-x{color:#f87171;text-shadow:2px 2px 0 #fff7ed,-1px -1px 0 #14532d}
+[data-tema="navidad"] .ficha-o{color:#4ade80;text-shadow:2px 2px 0 #7f1d1d}
+[data-tema="rock"] .ficha{transform:skewX(-8deg);font-style:italic}
+[data-tema="rock"] .ficha-x{color:#fb7185;text-shadow:3px 3px 0 #111}
+[data-tema="rock"] .ficha-o{color:#c4b5fd;text-shadow:3px 3px 0 #111}
+[data-tema="coches"] .ficha{font-style:italic}
+[data-tema="coches"] .ficha-x{color:#fde68a;text-shadow:2px 2px 0 #92400e}
+[data-tema="coches"] .ficha-o{color:#7dd3fc;text-shadow:2px 2px 0 #0c2d3a}
+.casilla.destino{box-shadow:inset 0 0 0 5px var(--principal)}
+.casilla.destino::after{content:'⬤';font-size:.62em;opacity:.95;color:var(--principal)}
+.casilla.seleccionada{outline:5px solid var(--texto);outline-offset:-7px;transform:translateY(-3px)}
+.lineas-vecindad,.linea-ganadora-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lineas-vecindad{z-index:2;opacity:.5}.lineas-vecindad line{stroke:var(--texto-suave);stroke-width:3;stroke-dasharray:7 7}.rejilla{position:relative;z-index:1}
+.linea-ganadora-svg{z-index:2}
+.linea-ganadora-svg line{stroke:var(--texto);stroke-width:11;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));stroke-dasharray:340;stroke-dashoffset:340;animation:trazarLinea .55s ease forwards}
+@keyframes trazarLinea{to{stroke-dashoffset:0}}
+.ficha-voladora{position:fixed;z-index:9;pointer-events:none;display:flex;align-items:center;justify-content:center;font-weight:800;transition:transform .34s ease-in-out}
+.avatar-marcador{width:38px;height:38px}
+.marcador-nombre{font-size:.95rem;gap:6px}
+.abre-insignia{font-size:.72rem;font-weight:800;background:var(--principal);color:var(--principal-texto);border-radius:999px;padding:1px 7px}
+.fila-ayuda-partida{width:min(92vw,420px);order:4}
+#btnOtraRonda{order:5}
+.turno{min-height:1.3em}
+@media (orientation:portrait),(min-height:501px){.tablero-envoltura{order:3}.fila-ayuda-partida{order:4}#practicaPanel{order:5}#btnOtraRonda{order:6}}
+@media (orientation:landscape) and (max-height:500px){.fila-ayuda-partida{width:min(42vw,300px)}.avatar-marcador{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){.ficha,.linea-ganadora-svg line{animation:none}.linea-ganadora-svg line{stroke-dashoffset:0}.ficha-voladora{transition:none}}
+.marcador{width:min(96vw,440px)}
+.marcador-nombre{flex-wrap:wrap;white-space:normal;line-height:1.15}
+.lineas-vecindad{opacity:.32}
+@media (orientation:portrait),(min-height:501px){#estadisticasTexto{order:2;margin:0}}

@@ -187,7 +187,29 @@
     return arte && arte[avatar.arte] ? arte[avatar.arte] : null;
   }
 
+  // Pieza que cruza la pantalla al ganar / tocar el avatar
+  // (pieza entera, como en el dominó; null en Clásico).
+  function imagenCelebracion(tema) {
+    var arte = arteDe(tema); if (!arte) return null;
+    var claves = temaPorId(tema).decoracion;
+    for (var i = 0; i < claves.length; i++) if (arte[claves[i]]) return arte[claves[i]];
+    return null;
+  }
+  function celebrar(tema) {
+    if (typeof document === 'undefined') return;
+    var capa = document.getElementById('celebracionTema');
+    var img = imagenCelebracion(tema);
+    if (!capa || !img) return;
+    while (capa.firstChild) capa.removeChild(capa.firstChild);
+    var el = document.createElement('img');
+    el.className = 'celebracion-pieza'; el.alt = ''; el.src = img;
+    capa.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
+  }
+
   window.Temas = {
+    imagenCelebracion: imagenCelebracion,
+    celebrar: celebrar,
     LISTA: TEMAS,
     temaPorId: temaPorId,
     avatarPorId: avatarPorId,

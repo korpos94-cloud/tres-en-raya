@@ -32,7 +32,7 @@
   }
 
   // Una nota: frecuencia (tono), cuánto dura y cuándo empieza.
-  function nota(frecuencia, duracion, retraso) {
+  function nota(frecuencia, duracion, retraso, tipo) {
     var ajustes = window.Ajustes ? window.Ajustes.obtener() : { sonido: true, volumen: 0.7 };
     if (!ajustes.sonido || ajustes.volumen <= 0) return;
 
@@ -43,7 +43,7 @@
     var oscilador = ctx.createOscillator();
     var volumen = ctx.createGain();
 
-    oscilador.type = 'sine';
+    oscilador.type = tipo || 'sine';
     oscilador.frequency.value = frecuencia;
 
     // Volumen que baja poco a poco: suena suave, sin chasquido.
@@ -91,11 +91,18 @@
   function actualizarMusica() {
     var ajustes = ajustesActuales();
     var debeSonar = ajustes.sonido && ajustes.musica &&
-      ajustes.volumenMusica > 0 && ajustes.tema !== 'clasico';
+      ajustes.volumenMusica > 0;
     if (!debeSonar) {
       if (reproductorMusica) reproductorMusica.pause();
+      pararMusicaClasica();
       return;
     }
+    if (ajustes.tema === 'clasico') {
+      if (reproductorMusica) reproductorMusica.pause();
+      arrancarMusicaClasica(ajustes);
+      return;
+    }
+    pararMusicaClasica();
     var datos = window.MUSICA_TEMAS &&
       window.MUSICA_TEMAS[ajustes.tema];
     if (!datos) {
@@ -124,19 +131,51 @@
     }
   }
 
+  // Música clásica: arpegio suave sintetizado en bucle
+  // (sin archivo; respeta interruptor y volumen de música).
+  var temporizadorClasica = null, pasoClasica = 0;
+  function pararMusicaClasica() {
+    if (temporizadorClasica) { clearInterval(temporizadorClasica); temporizadorClasica = null; }
+  }
+  function arrancarMusicaClasica(ajustes) {
+    if (temporizadorClasica) return;
+    var notas = [262, 330, 392, 523, 392, 330, 294, 349, 440, 587, 440, 349];
+    function tocar() {
+      var a = ajustesActuales();
+      if (!a.sonido || !a.musica || a.tema !== 'clasico' || a.volumenMusica <= 0) { pararMusicaClasica(); return; }
+      var ctx = altavoz(); if (!ctx) return;
+      var osc = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime;
+      osc.type = 'triangle'; osc.frequency.value = notas[pasoClasica++ % notas.length];
+      g.gain.setValueAtTime(a.volumenMusica * 0.12, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.95);
+    }
+    tocar();
+    temporizadorClasica = setInterval(tocar, 620);
+  }
+
   // Los sonidos con nombre que usa el juego. Al crear un juego
   // nuevo, añade aquí los tuyos (p. ej. 'ficha', 'dado', 'oca').
   window.Sonidos = {
     clic:   function () { nota(600, 0.08, 0); },
+    ponerX: function () { nota(520, 0.1, 0, 'triangle'); nota(780, 0.12, 0.05, 'triangle'); },
+    ponerO: function () { nota(392, 0.12, 0, 'sine'); nota(587, 0.14, 0.06, 'sine'); },
+    seleccionar: function () { nota(880, 0.07, 0, 'square'); },
+    mover: function () { nota(440, 0.09, 0, 'triangle'); nota(660, 0.11, 0.07, 'triangle'); },
+    ganar: function () { [523,659,784,1047].forEach(function(f,i){nota(f,0.22,i*0.11,'triangle');}); },
+    perder: function () { [392,330,262].forEach(function(f,i){nota(f,0.24,i*0.14,'sine');}); },
+    empate: function () { nota(440,0.16,0); nota(440,0.2,0.18); },
+    bloqueado: function () { nota(180,0.14,0,'square'); },
+    pista: function () { nota(988,0.1,0,'sine'); nota(1319,0.14,0.08,'sine'); },
+    deshacer: function () { nota(660,0.09,0,'triangle'); nota(440,0.12,0.07,'triangle'); },
     acierto: function () { nota(880, 0.12, 0); nota(1320, 0.16, 0.09); },
     error:  function () { nota(200, 0.2, 0); },
     fin:    function () { nota(523, 0.15, 0); nota(659, 0.15, 0.14); nota(784, 0.3, 0.28); },
     // Al ganar (o al tocar tu avatar en el menú): suena el
     // tema; en Clásico o sin descargar, las notas de siempre.
     celebracion: function (ganoJugador) {
-      if (sonidoTema()) return;
-      if (ganoJugador) window.Sonidos.acierto();
-      else window.Sonidos.fin();
+      if (ganoJugador) { if (!sonidoTema()) window.Sonidos.ganar(); }
+      else window.Sonidos.perder();
     },
     sonidoTema: function () {
       if (!sonidoTema()) window.Sonidos.acierto();

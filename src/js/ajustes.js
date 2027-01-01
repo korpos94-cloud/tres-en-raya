@@ -38,7 +38,8 @@
     daltonismo: false,    // ayuda para daltonismo: símbolos además de color
     volumen: 0.7,         // volumen de EFECTOS, de 0 a 1
     volumenMusica: 0.5,   // volumen de la MÚSICA, de 0 a 1
-    dificultad: 'medio'   // 'facil' | 'medio' | 'dificil'  (es una REGLA)
+    dificultad: 'medio',  // 'facil' | 'medio' | 'dificil'  (es una REGLA)
+    pantallaCompleta: false // opcional, apagada de fábrica
   };
 
   // Ajustes que son reglas del juego: bloqueados en partida.
@@ -83,7 +84,7 @@
     if (!(clave in POR_DEFECTO)) return false;
     if (VALIDOS[clave]) return VALIDOS[clave].indexOf(valor) !== -1;
     if (clave === 'sonido' || clave === 'daltonismo' ||
-        clave === 'musica') {
+        clave === 'musica' || clave === 'pantallaCompleta') {
       return typeof valor === 'boolean';
     }
     if (clave === 'volumen' || clave === 'volumenMusica') {

@@ -68,6 +68,9 @@
   var turnoTrozos = null;      // texto de turno en curso
   var anuncioTrozos = null;    // último anuncio para lector
   var ultimoFin = null;        // { titulo: trozos, texto: trozos }
+  var pilaDeshacer = [];       // fotos antes de cada jugada humana
+  var sugerida = -1;           // casilla de la pista (★)
+  var ultimaPuesta = -1;       // para animar solo la ficha nueva
 
   function $(id) { return document.getElementById(id); }
 
@@ -103,7 +106,8 @@
   function pintarEstadisticas() {
     var el = $('estadisticasTexto'); if (!el) return;
     var st = (leerStats()[variante + '-' + modo]) || { X: 0, O: 0, empates: 0 };
-    el.textContent = t('estadisticas.texto', { x: st.X || 0, empates: st.empates || 0, o: st.O || 0 });
+    var total = (st.X || 0) + (st.O || 0) + (variante === 'tres-fichas' ? 0 : (st.empates || 0));
+    el.textContent = t('estadisticas.rondas', { total: total });
   }
   function sumarEstadistica(ficha) {
     var todas = leerStats(), clave = variante + '-' + modo;
@@ -122,11 +126,40 @@
     } catch (e) {}
   }
 
+  function centro(i) { return [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100]; }
+  function pintarLineas(lineaGanadora) {
+    var svg = $('lineasVecindad');
+    if (svg) {
+      var mostrar = variante === 'tres-fichas';
+      svg.classList.toggle('oculta', !mostrar);
+      if (mostrar && !svg.firstChild) {
+        var ns = 'http://www.w3.org/2000/svg';
+        [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8],[0,4],[4,8],[2,4],[4,6]].forEach(function (par) {
+          var l = document.createElementNS ? document.createElementNS(ns,'line') : document.createElement('line');
+          var a = centro(par[0]), b = centro(par[1]);
+          l.setAttribute('x1',a[0]); l.setAttribute('y1',a[1]);
+          l.setAttribute('x2',b[0]); l.setAttribute('y2',b[1]);
+          svg.appendChild(l);
+        });
+      }
+    }
+    var win = $('lineaGanadoraSvg'), trazo = $('lineaGanadoraTrazo');
+    if (win && trazo) {
+      win.classList.toggle('oculta', !lineaGanadora);
+      if (lineaGanadora) {
+        var a2 = centro(lineaGanadora[0]), b2 = centro(lineaGanadora[2]);
+        trazo.setAttribute('x1',a2[0]); trazo.setAttribute('y1',a2[1]);
+        trazo.setAttribute('x2',b2[0]); trazo.setAttribute('y2',b2[1]);
+      }
+    }
+  }
+
   function pintar(lineaGanadora) {
     lineaActual = lineaGanadora ? lineaGanadora.slice() : null;
     for (var i = 0; i < 9; i++) {
       var casilla = $('casilla' + i);
-      casilla.textContent = tablero[i];
+      casilla.innerHTML = tablero[i]
+        ? '<span class="ficha ficha-' + tablero[i].toLowerCase() + '">' + tablero[i] + '</span>' : '';
       var destinos = (variante === 'tres-fichas' && seleccionada >= 0)
         ? Logica.movimientos3(tablero, turno, historial)
             .filter(function (m) { return m.desde === seleccionada; })
@@ -141,6 +174,7 @@
       casilla.classList.toggle('destino', destinos.indexOf(i) !== -1);
       casilla.classList.toggle('ficha-x', tablero[i] === 'X');
       casilla.classList.toggle('ficha-o', tablero[i] === 'O');
+      casilla.classList.toggle('sugerida', i === sugerida);
       casilla.classList.toggle('ganadora',
         !!lineaGanadora && lineaGanadora.indexOf(i) !== -1);
       casilla.setAttribute('aria-label',
@@ -161,6 +195,10 @@
     if ($('marcadorEmpatesNombre')) {
       $('marcadorEmpatesNombre').textContent = t('jugador.empates');
     }
+    if ($('marcadorCajaEmpates')) $('marcadorCajaEmpates').classList.toggle('oculta', variante === 'tres-fichas');
+    if ($('abreX')) $('abreX').classList.toggle('oculta', abreRonda !== 'X');
+    if ($('abreO')) $('abreO').classList.toggle('oculta', abreRonda !== 'O');
+    pintarLineas(lineaGanadora);
     $('marcadorX').textContent = String(marcador.X);
     $('marcadorO').textContent = String(marcador.O);
     $('marcadorEmpates').textContent = String(marcador.empates);
@@ -192,13 +230,13 @@
     var deMaquina = esTurnoMaquina();
     turnoTrozos = function () {
       var simbolo = turnoActual === 'X' ? '✕ ' : '○ ';
-      if (deMaquina) return [simbolo, ['turno.maquina']];
+      if (deMaquina) return [simbolo, ['turno.maquinaCorto']];
       if (variante === 'tres-fichas') {
         return [simbolo, [Logica.contar(tablero, turnoActual) < 3
-          ? 'turno.ponerFicha' : 'turno.moverFicha',
-          { nombre: nombreDe(turnoActual) }]];
+          ? 'turno.ponCorto' : 'turno.mueveCorto']];
       }
-      return [simbolo, ['turno.de', { nombre: nombreDe(turnoActual) }]];
+      if (modo === 'maquina') return [simbolo, ['turno.tuCorto']];
+      return [simbolo, ['turno.deCorto', { nombre: nombreDe(turnoActual) }]];
     };
     $('turnoTexto').textContent = textoDe(turnoTrozos);
     anunciar(function () {
@@ -220,6 +258,7 @@
     historial = [Logica.clavePosicion(tablero, turno)];
     rondaEnCurso = true;
     ultimoFin = null;
+    pilaDeshacer = []; sugerida = -1;
     pintar(null);
     var abre = turno;
     decirTurno(function () {
@@ -250,18 +289,21 @@
       textoTrozos = [['fin.lineaSenalada', { ficha: fichaGanadora }]];
       // Al ganar suena el tema elegido (trompeta, ho ho ho,
       // riff, bocina); en Clásico, las notas de siempre.
-      window.Sonidos.celebracion(
-        modo === 'maquina' && ganadorInfo.ficha === 'X');
+      var ganoHumano = modo === 'local' || ganadorInfo.ficha === 'X';
+      window.Sonidos.celebracion(ganoHumano);
+      if (ganoHumano && window.Temas) {
+        window.Temas.celebrar(window.Ajustes.obtener().tema);
+      }
     } else {
       marcador.empates++;
       tituloTrozos = [['fin.empateTitulo']];
       textoTrozos = [['fin.empateTexto']];
-      window.Sonidos.fin();
+      window.Sonidos.empate();
     }
 
-    textoTrozos = textoTrozos.concat([' ', ['fin.marcador', {
-      x: marcador.X, empates: marcador.empates, o: marcador.O
-    }]]);
+    textoTrozos = textoTrozos.concat([' ', variante === 'tres-fichas'
+      ? ['fin.marcador3', { x: marcador.X, o: marcador.O }]
+      : ['fin.marcador', { x: marcador.X, empates: marcador.empates, o: marcador.O }]]);
     ultimoFin = { titulo: tituloTrozos, texto: textoTrozos };
 
     pintar(ganadorInfo ? ganadorInfo.linea : null);
@@ -283,13 +325,43 @@
     avisos.fin(textoDe(tituloTrozos), textoDe(textoTrozos));
   }
 
+  function fotoEstado() {
+    return { tablero: tablero.slice(), turno: turno,
+      historial: historial.slice(), marcador: Object.assign({}, marcador) };
+  }
+  function animarDeslizamiento(desde, hasta, ficha) {
+    try {
+      if (desde < 0 || typeof document === 'undefined' || !document.body) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var a = $('casilla' + desde).getBoundingClientRect();
+      var b = $('casilla' + hasta).getBoundingClientRect();
+      if (!a.width) return;
+      var el = document.createElement('div');
+      el.className = 'ficha-voladora ficha-' + ficha.toLowerCase();
+      el.textContent = ficha;
+      el.style.left = a.left + 'px'; el.style.top = a.top + 'px';
+      el.style.width = a.width + 'px'; el.style.height = a.height + 'px';
+      el.style.fontSize = (a.height * 0.55) + 'px';
+      document.body.appendChild(el);
+      requestAnimationFrame(function () {
+        el.style.transform = 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px)';
+      });
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    } catch (e) {}
+  }
+
   function ponerFicha(i, desde) {
     if (!rondaEnCurso || tablero[i] !== '') return;
     var fichaPuesta = turno;
+    if (!esTurnoMaquina()) pilaDeshacer.push(fotoEstado());
+    sugerida = -1; ultimaPuesta = i;
+    animarDeslizamiento(desde, i, fichaPuesta);
     if (desde >= 0) tablero[desde] = '';
     tablero[i] = turno;
     seleccionada = -1;
-    window.Sonidos.clic();
+    if (desde >= 0) window.Sonidos.mover();
+    else if (fichaPuesta === 'X') window.Sonidos.ponerX();
+    else window.Sonidos.ponerO();
 
     var g = Logica.ganador(tablero);
     if (g) { terminarRonda(g); return; }
@@ -342,13 +414,48 @@
     }
     if (tablero[i] === turno) {
       seleccionada = seleccionada === i ? -1 : i;
-      window.Sonidos.clic(); pintar(null); decirTurno(null); return;
+      window.Sonidos.seleccionar(); pintar(null); decirTurno(null); return;
     }
     if (seleccionada >= 0 && tablero[i] === '') {
       var legal = Logica.movimientos3(tablero, turno, historial).some(
         function (m) { return m.desde === seleccionada && m.hasta === i; });
       if (legal) ponerFicha(i, seleccionada);
     }
+  }
+
+  function pedirPista() {
+    if (!rondaEnCurso || esTurnoMaquina()) {
+      window.Sonidos.bloqueado();
+      window.Pantallas.mostrarCartel(t('partida.pista'), t('partida.sinPista'));
+      return;
+    }
+    var destino = -1;
+    if (variante === 'tres-fichas') {
+      var mov = Logica.elegirMovimiento3(tablero, turno, 'dificil', Math.random, historial);
+      if (mov) { destino = mov.hasta; if (mov.desde >= 0) seleccionada = mov.desde; }
+    } else {
+      var mejores = Logica.mejoresJugadas(tablero, turno);
+      if (mejores && mejores.length) destino = mejores[0];
+    }
+    if (destino < 0) return;
+    sugerida = destino;
+    window.Sonidos.pista();
+    pintar(null);
+    anunciar([['partida.pistaTexto', { casilla: Logica.nombreCasilla(destino) }]]);
+  }
+  function deshacer() {
+    if (!pilaDeshacer.length || esTurnoMaquina()) {
+      window.Sonidos.bloqueado();
+      window.Pantallas.mostrarCartel(t('partida.deshacer'), t('partida.sinDeshacer'));
+      return;
+    }
+    if (temporizadorMaquina !== null) { clearTimeout(temporizadorMaquina); temporizadorMaquina = null; }
+    var foto = pilaDeshacer.pop();
+    tablero = foto.tablero; turno = foto.turno; historial = foto.historial;
+    marcador = foto.marcador; rondaEnCurso = true; seleccionada = -1; sugerida = -1;
+    numeroRonda++;
+    window.Sonidos.deshacer();
+    pintar(null); decirTurno(null); guardarPartida();
   }
 
   window.Juego = {
@@ -371,11 +478,41 @@
         $('casilla' + j).classList.remove('sugerida');
       }
 
+      pilaDeshacer = []; sugerida = -1;
+      if ($('filaAyudaPartida')) $('filaAyudaPartida').classList.remove('oculta');
+      if ($('btnPista')) $('btnPista').onclick = pedirPista;
+      if ($('btnDeshacer')) $('btnDeshacer').onclick = deshacer;
       pintarModo();
 
       for (var i = 0; i < 9; i++) {
         (function (indice) {
-          $('casilla' + indice).onclick = function () { tocarCasilla(indice); };
+          var celda = $('casilla' + indice);
+          celda.onclick = function () {
+            if (celda.dataset && celda.dataset.arrastrado === '1') {
+              celda.dataset.arrastrado = ''; return;
+            }
+            tocarCasilla(indice);
+          };
+          // Arrastrar ficha (3 fichas) además de tocar
+          celda.onpointerdown = function (ev) {
+            if (variante !== 'tres-fichas' || esTurnoMaquina() || !rondaEnCurso) return;
+            if (tablero[indice] !== turno || Logica.contar(tablero, turno) < 3) return;
+            seleccionada = indice; pintar(null);
+            celda.dataset.arrastreX = ev.clientX; celda.dataset.arrastreY = ev.clientY;
+          };
+          celda.onpointerup = function (ev) {
+            if (celda.dataset.arrastreX === undefined || celda.dataset.arrastreX === '') return;
+            var dx = ev.clientX - Number(celda.dataset.arrastreX);
+            var dy = ev.clientY - Number(celda.dataset.arrastreY);
+            celda.dataset.arrastreX = '';
+            if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return; // toque normal
+            celda.dataset.arrastrado = '1';
+            var destinoEl = document.elementFromPoint
+              ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+            var destino = destinoEl && destinoEl.closest
+              ? destinoEl.closest('.casilla') : null;
+            if (destino && destino.id) tocarCasilla(Number(destino.id.replace('casilla','')));
+          };
         })(i);
       }
       $('btnOtraRonda').onclick = function () {

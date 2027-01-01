@@ -151,7 +151,7 @@
     pintarModo();
     for (var i = 0; i < 9; i++) {
       var casilla = $('casilla' + i);
-      casilla.textContent = tablero[i];
+      casilla.innerHTML = tablero[i] ? '<span class="ficha ficha-' + tablero[i].toLowerCase() + '">' + tablero[i] + '</span>' : '';
       casilla.disabled = !esTurnoJugador() || tablero[i] !== '';
       casilla.classList.toggle('ficha-x', tablero[i] === 'X');
       casilla.classList.toggle('ficha-o', tablero[i] === 'O');
@@ -646,6 +646,10 @@
       // Capturada al entrar: manda en toda la sesión de ayuda.
       dificultad = (ajustes && ajustes.dificultad) || 'medio';
       $('practicaPanel').classList.remove('oculta');
+      if ($('filaAyudaPartida')) $('filaAyudaPartida').classList.add('oculta');
+      if ($('marcadorCajaEmpates')) $('marcadorCajaEmpates').classList.remove('oculta');
+      if ($('lineasVecindad')) $('lineasVecindad').classList.add('oculta');
+      if ($('estadisticasTexto')) $('estadisticasTexto').textContent = '';
       $('pantallaJuego').classList.add('con-practica');
       conectarBotones();
 

@@ -19,6 +19,25 @@ en cada subida.
 
 ## Versiones
 
+### 0.7.0 — 1 de enero de 2027 (candidata local, sin publicar)
+
+Pulido completo: barra inferior Diseño · Inicio ·
+Próximamente (online bloqueado y explicado allí), menú que
+cabe sin scroll en vertical y horizontal, y los dos modos
+—Clásico y 3 fichas— visibles en Inicio y jugables contra
+la máquina y 1 contra 1. Dificultad en un solo sitio,
+Ajustes por categorías con volúmenes en % y sonido de
+prueba, pantalla completa opcional apagada de fábrica y
+borrado de estadísticas. Sin «Empates» en 3 fichas.
+Animaciones de colocación y deslizamiento, línea ganadora
+trazada, celebración del tema al ganar y al tocar el
+avatar, X/O con estilo por tema y tablero con líneas.
+Sonidos distintos por acción y música también en Clásico.
+En 3 fichas: destinos grandes, líneas de vecindad y
+arrastrar la ficha además de tocar. Avatares grandes, rival
+con avatar, quién abre señalado, pista y deshacer en
+partida normal.
+
 ### 0.6.0 — 1 de enero de 2027 (candidata local, sin publicar)
 
 Temas como en el dominó, en la pantalla «Diseño» (un solo
