@@ -49,12 +49,14 @@ const ASSETS_TO_CACHE = [
   './src/idiomas/it.js',
   './src/js/idiomas.js',
   './src/js/ajustes.js',
+  './src/js/recursos.js', // efectos CC0 incrustados en base64
   './src/js/sonidos.js',
   './src/js/temas.js',
   './src/js/pantallas.js',
   './src/js/logica.js',
   './src/js/juego.js',
   './src/js/practica.js',
+  './src/js/desarrollador.js',
   './src/js/app.js'
 ];
 

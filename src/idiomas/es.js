@@ -317,6 +317,8 @@ window.IDIOMAS_JUEGO.es = {
     "partida.abre": "abre",
     "partida.sinPista": "Ahora no hay pista: espera tu turno.",
     "partida.sinDeshacer": "No hay jugada que deshacer.",
+    "partida.destinoNoValido": "Esa casilla no vale para esta ficha: toca una casilla vecina vacía, de las señaladas.",
+    "partida.sinDestinos": "Esa ficha no puede moverse ahora: elige otra.",
     "partida.pistaTexto": "Pista: casilla {casilla}.",
     "estadisticas.rondas": "Rondas jugadas en este modo: {total}",
     "fin.marcador3": "Marcador: {x} – {o}.",
@@ -324,6 +326,15 @@ window.IDIOMAS_JUEGO.es = {
     "turno.ponCorto": "Pon una ficha",
     "turno.mueveCorto": "Mueve una ficha",
     "turno.maquinaCorto": "Máquina…",
-    "turno.deCorto": "Turno: {nombre}"
+    "turno.deCorto": "Turno: {nombre}",
+    // Desarrollador (0.7.1, temporal): mismas claves en los seis idiomas
+    "ajustes.catDesarrollador": "Desarrollador",
+    "desarrollador.versionActual": "Versión actual",
+    "desarrollador.buscar": "Buscar versión nueva",
+    "desarrollador.confirmarTitulo": "¿Buscar versión nueva?",
+    "desarrollador.confirmarTexto": "Se borrará la copia guardada sin conexión de este juego y la página se recargará para descargar la versión más nueva. Necesitas conexión a internet. Tu partida guardada, tus ajustes y tus estadísticas se conservan: no se borra nada de eso.",
+    "desarrollador.confirmar": "Sí, buscar",
+    "desarrollador.cancelar": "Cancelar",
+    "desarrollador.buscando": "Buscando versión nueva…"
   }
 };

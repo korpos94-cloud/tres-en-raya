@@ -528,6 +528,25 @@ input:focus-visible {
 .barra-inferior button:focus-visible{outline:3px solid var(--texto);outline-offset:2px}
 .tarjeta-menu{padding:16px 18px;overflow:hidden}
 .tarjeta-menu h1{font-size:1.8rem;margin-bottom:2px}
+/* DESARROLLADOR (temporal): botón circular «Buscar versión
+   nueva» junto al avatar del menú. Va en absoluto, fuera del
+   flujo: no encoge ni desplaza menú, título ni tablero, en
+   vertical ni en horizontal. Se borra con su módulo
+   (src/js/desarrollador.js); ver README. */
+#pantallaMenu .tarjeta-menu{position:relative}
+.btn-buscar-version-menu{position:absolute;top:32px;left:calc(50% + 46px);width:40px;height:40px;border-radius:50%;border:1px solid var(--borde);background:color-mix(in srgb,var(--boton) 72%,transparent);color:var(--texto-suave);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;opacity:.85}
+.btn-buscar-version-menu svg{width:20px;height:20px;display:block}
+.btn-buscar-version-menu:hover,.btn-buscar-version-menu:active{opacity:1;color:var(--texto)}
+.btn-buscar-version-menu:focus-visible{outline:3px solid var(--texto);outline-offset:2px;opacity:1}
+.btn-buscar-version-menu:disabled{cursor:wait}
+.btn-buscar-version-menu.trabajando svg{animation:girarBuscarVersion .9s linear infinite}
+@keyframes girarBuscarVersion{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn-buscar-version-menu.trabajando svg{animation:none}}
+@media (orientation:landscape) and (max-height:500px){
+ .btn-buscar-version-menu{top:11px;left:calc(50% + 30px);width:34px;height:34px}
+ .btn-buscar-version-menu svg{width:17px;height:17px}
+}
+/* /DESARROLLADOR */
 .subtitulo-corto{margin-bottom:12px}
 .segmentado{display:flex;gap:8px;margin-bottom:12px}
 .segmento{flex:1;min-height:52px;border-radius:14px;border:2px solid var(--borde);background:var(--boton);color:var(--boton-texto);font-weight:800;font-size:1rem;cursor:pointer;touch-action:pan-y}

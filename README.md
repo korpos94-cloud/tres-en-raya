@@ -18,6 +18,14 @@ encaja en el teléfono en vertical y en horizontal.
     pierde nunca**; contra ella lo mejor es empatar.
 - **1 contra 1 local** en el mismo teléfono (Jugador 1 con X,
   Jugador 2 con O).
+- **Modo «3 fichas»** (en Inicio, junto a Clásico; contra la
+  máquina y 1 contra 1): cada jugador coloca sus 3 fichas y
+  luego mueve una propia a una casilla vacía vecina siguiendo
+  las líneas del tablero. Se juega tocando la ficha y luego el
+  destino (tocar otra ficha cambia la elección; un destino que
+  no vale avisa sin perder la selección) o arrastrando la
+  ficha. Sin empates y sin repetir posición si hay otra jugada.
+  Pista y deshacer también en partida normal.
 - **Online bloqueado «Próximamente»**, como en tus otros juegos,
   hasta prepararlo de verdad (servidor y cuentas son decisiones
   tuyas).
@@ -60,14 +68,14 @@ encaja en el teléfono en vertical y en horizontal.
   sonido, volumen, ayuda para daltonismo y velocidad de «Ver una
   partida»— se puede cambiar siempre, también en mitad de partida
   (botón «Ajustes» en la partida), sin perder el estado ni el marcador.
-- **Idiomas**: todos los textos viven en `src/idiomas/` (español,
-  inglés, francés, rumano, portugués e italiano), como en el
-  dominó y la base común. El español está completo; los demás
-  están preparados y, mientras no se rellenen, sus textos salen
-  en español (caída al español), salvo la explicación del bloqueo
-  de la dificultad, ya traducida a los seis idiomas.
-  La primera vez se detecta el idioma del teléfono y el elegido
-  en Ajustes queda guardado.
+- **Idiomas**: todos los textos viven en `src/idiomas/` y los
+  seis idiomas están completos desde 0.8.0 (español, inglés,
+  francés, rumano, portugués e italiano, 271 claves cada uno,
+  con los mismos huecos {…}). Si se añade una clave nueva solo
+  en español, sale en español hasta traducirla (caída al
+  español). La primera vez se detecta el idioma del teléfono
+  y el elegido en Ajustes queda guardado.
+
 - **Accesibilidad**, como en el resto de tus juegos: nada se
   distingue solo por color (la línea ganadora lleva ✓ y marco
   grueso siempre, la casilla sugerida ★ y marco discontinuo, el
@@ -93,8 +101,8 @@ tres-en-raya/
     │   ├── base.css      De la base común: menú y temas.
     │   └── juego.css     El tablero, el marcador y la línea ganadora.
     ├── idiomas/          Los textos, un archivo por idioma:
-    │                     es.js (completo), en.js, fr.js, ro.js,
-    │                     pt.js e it.js (preparados, caída al español).
+    │                     es.js, en.js, fr.js, ro.js,
+    │                     pt.js e it.js (completos desde 0.8.0).
     └── js/
         ├── config.js     Identidad y reglas como configuración.
         ├── idiomas.js    El motor de idiomas, de la base común.
@@ -104,6 +112,7 @@ tres-en-raya/
         ├── ajustes.js    De la base común (+ daltonismo).
         ├── sonidos.js    De la base común.
         ├── pantallas.js  De la base común.
+        ├── desarrollador.js  Temporal: botón «Buscar versión nueva».
         └── app.js        De la base común, con ajustes (abajo).
 ```
 
@@ -129,6 +138,40 @@ es **por partida**: empieza al entrar, sigue entre rondas y solo se
 levanta al salir. La dificultad se captura una sola vez al empezar
 (en `juego.js` y en «Jugar con ayuda» de `practica.js`), así el
 marcador de la serie siempre es de una sola dificultad.
+
+## Desarrollador: «Buscar versión nueva» (temporal, 0.7.1)
+
+Junto al avatar de la pantalla principal hay un botón
+circular discreto «Buscar versión nueva» y en Ajustes un
+apartado «Desarrollador» con la versión actual y el mismo
+botón con texto, para forzar que
+el teléfono descargue la versión más nueva sin esperar a
+que el navegador se entere. Pide confirmación antes, y
+avisa de que la partida guardada, los ajustes y las
+estadísticas se conservan. Al confirmar: el service
+worker busca actualización, se borra la copia sin
+conexión de este juego (solo las cachés «tres-en-raya-…»
+de este origen; las de otros juegos del mismo origen no
+se tocan), se desregistra el service worker y la página
+recarga con una marca en la dirección. El guardado
+(localStorage) no se toca en ningún paso. Hace falta
+conexión a internet al usarlo.
+
+Es una herramienta temporal y está aislada para poder
+quitarla de una vez:
+
+1. Borra `src/js/desarrollador.js`.
+2. En `index.html`, borra los dos bloques marcados
+   `DESARROLLADOR` (el botón circular del menú y el
+   apartado de Ajustes) y la línea `<script>` que carga
+   ese archivo. En `src/css/base.css`, borra el bloque
+   `DESARROLLADOR` de estilos del botón circular.
+3. En `service-worker.js`, quita
+   `'./src/js/desarrollador.js'` de `ASSETS_TO_CACHE`.
+4. Opcional: quita las claves `desarrollador.…` y
+   `ajustes.catDesarrollador` de `src/idiomas/`.
+
+Nada más del juego depende de ese módulo.
 
 ## Probarlo en local
 

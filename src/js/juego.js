@@ -156,6 +156,13 @@
 
   function pintar(lineaGanadora) {
     lineaActual = lineaGanadora ? lineaGanadora.slice() : null;
+    // Solo en «3 fichas» se arrastra: el CSS pone
+    // touch-action:none en esas casillas para que el
+    // navegador no se quede el gesto para hacer scroll.
+    if ($('tableroEnvoltura')) {
+      $('tableroEnvoltura').classList.toggle(
+        'arrastrable', variante === 'tres-fichas');
+    }
     for (var i = 0; i < 9; i++) {
       var casilla = $('casilla' + i);
       casilla.innerHTML = tablero[i]
@@ -164,11 +171,14 @@
         ? Logica.movimientos3(tablero, turno, historial)
             .filter(function (m) { return m.desde === seleccionada; })
             .map(function (m) { return m.hasta; }) : [];
+      // En «3 fichas» con una ficha elegida, las casillas
+      // vacías quedan tocables aunque no sean destino: así
+      // tocar una que no vale avisa en vez de no hacer nada.
       casilla.disabled = !rondaEnCurso || esTurnoMaquina() ||
         (variante === 'tres-fichas'
           ? !(tablero[i] === turno && Logica.contar(tablero, turno) >= 3 ||
               tablero[i] === '' && (Logica.contar(tablero, turno) < 3 ||
-                destinos.indexOf(i) !== -1))
+                seleccionada >= 0))
           : tablero[i] !== '');
       casilla.classList.toggle('seleccionada', i === seleccionada);
       casilla.classList.toggle('destino', destinos.indexOf(i) !== -1);
@@ -407,6 +417,15 @@
     }, espera);
   }
 
+  // Tocar una casilla en «3 fichas» ya colocadas: tocar una
+  // ficha propia la selecciona (tocarla otra vez la suelta),
+  // tocar otra ficha propia cambia la selección, y tocar una
+  // casilla vacía mueve si es vecina; si no lo es, se avisa y
+  // la selección se queda, para poder probar otro destino.
+  // OJO: aquí solo se entra por el clic. El pointerdown NO
+  // selecciona (solo prepara el posible arrastre): si lo
+  // hiciera, el clic que viene detrás soltaría la ficha y
+  // nunca quedaría seleccionada (ese era el fallo de 0.7.1).
   function tocarCasilla(i) {
     if (esTurnoMaquina() || !rondaEnCurso) return;
     if (variante !== 'tres-fichas' || Logica.contar(tablero, turno) < 3) {
@@ -414,12 +433,19 @@
     }
     if (tablero[i] === turno) {
       seleccionada = seleccionada === i ? -1 : i;
-      window.Sonidos.seleccionar(); pintar(null); decirTurno(null); return;
+      window.Sonidos.seleccionar(); pintar(null); decirTurno(null);
+      if (seleccionada >= 0 && !Logica.movimientos3(tablero, turno, historial)
+          .some(function (m) { return m.desde === seleccionada; })) {
+        anunciar([['partida.sinDestinos']]);
+      }
+      return;
     }
     if (seleccionada >= 0 && tablero[i] === '') {
       var legal = Logica.movimientos3(tablero, turno, historial).some(
         function (m) { return m.desde === seleccionada && m.hasta === i; });
-      if (legal) ponerFicha(i, seleccionada);
+      if (legal) { ponerFicha(i, seleccionada); return; }
+      window.Sonidos.bloqueado();
+      anunciar([['partida.destinoNoValido']]);
     }
   }
 
@@ -444,7 +470,9 @@
     anunciar([['partida.pistaTexto', { casilla: Logica.nombreCasilla(destino) }]]);
   }
   function deshacer() {
-    if (!pilaDeshacer.length || esTurnoMaquina()) {
+    // Con la ronda terminada no se deshace: el marcador y
+    // las estadísticas ya sumaron y quien abre ya cambió.
+    if (!pilaDeshacer.length || esTurnoMaquina() || !rondaEnCurso) {
       window.Sonidos.bloqueado();
       window.Pantallas.mostrarCartel(t('partida.deshacer'), t('partida.sinDeshacer'));
       return;
@@ -493,25 +521,50 @@
             }
             tocarCasilla(indice);
           };
-          // Arrastrar ficha (3 fichas) además de tocar
+          // Arrastrar ficha (3 fichas) además de tocar.
+          // El pointerdown solo anota dónde empieza el dedo
+          // (NO selecciona: de eso se encarga el clic, ver
+          // tocarCasilla). La captura se pide para el botón:
+          // si quedara en el <span> de la ficha, al repintar
+          // durante el arrastre ese span desaparece y el
+          // navegador cancela el gesto (pointercancel).
           celda.onpointerdown = function (ev) {
+            celda.dataset.arrastreX = ''; celda.dataset.arrastrando = '';
             if (variante !== 'tres-fichas' || esTurnoMaquina() || !rondaEnCurso) return;
             if (tablero[indice] !== turno || Logica.contar(tablero, turno) < 3) return;
-            seleccionada = indice; pintar(null);
+            try {
+              if (celda.setPointerCapture) celda.setPointerCapture(ev.pointerId);
+            } catch (e) {}
             celda.dataset.arrastreX = ev.clientX; celda.dataset.arrastreY = ev.clientY;
           };
-          celda.onpointerup = function (ev) {
-            if (celda.dataset.arrastreX === undefined || celda.dataset.arrastreX === '') return;
+          celda.onpointermove = function (ev) {
+            if (celda.dataset.arrastreX === '' || celda.dataset.arrastreX === undefined ||
+                celda.dataset.arrastrando === '1') return;
             var dx = ev.clientX - Number(celda.dataset.arrastreX);
             var dy = ev.clientY - Number(celda.dataset.arrastreY);
-            celda.dataset.arrastreX = '';
-            if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return; // toque normal
-            celda.dataset.arrastrado = '1';
+            if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+            // Ya es arrastre, no toque: se elige esta ficha
+            // y se señalan sus destinos mientras se arrastra.
+            celda.dataset.arrastrando = '1';
+            if (seleccionada !== indice) { seleccionada = indice; pintar(null); }
+          };
+          celda.onpointerup = function (ev) {
+            if (celda.dataset.arrastreX === '' || celda.dataset.arrastreX === undefined) return;
+            var eraArrastre = celda.dataset.arrastrando === '1';
+            celda.dataset.arrastreX = ''; celda.dataset.arrastrando = '';
+            if (!eraArrastre) return; // toque normal: actúa el clic
+            celda.dataset.arrastrado = '1'; // que el clic no repita
             var destinoEl = document.elementFromPoint
               ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
             var destino = destinoEl && destinoEl.closest
               ? destinoEl.closest('.casilla') : null;
-            if (destino && destino.id) tocarCasilla(Number(destino.id.replace('casilla','')));
+            if (!destino || !destino.id) return; // fuera: queda elegida
+            var destinoIndice = Number(destino.id.replace('casilla', ''));
+            if (destinoIndice === indice) return; // volver: queda elegida
+            tocarCasilla(destinoIndice);
+          };
+          celda.onpointercancel = function () {
+            celda.dataset.arrastreX = ''; celda.dataset.arrastrando = '';
           };
         })(i);
       }
@@ -551,6 +604,10 @@
     detener: function () {
       activo = false;
       rondaEnCurso = false;
+      seleccionada = -1;
+      if ($('tableroEnvoltura')) {
+        $('tableroEnvoltura').classList.remove('arrastrable');
+      }
       numeroRonda++; // invalida cualquier jugada programada
       if (temporizadorMaquina !== null) {
         clearTimeout(temporizadorMaquina);

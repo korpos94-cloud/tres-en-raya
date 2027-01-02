@@ -39,6 +39,16 @@
           <img id="avatarMenuImg" class="oculta" alt="" />
           <span id="avatarMenuSimbolo" aria-hidden="true">✕</span>
         </button>
+        <!-- DESARROLLADOR (temporal): botón circular discreto
+             junto al avatar; se borra con su bloque de Ajustes
+             y src/js/desarrollador.js cuando ya no haga falta. -->
+        <button class="btn-buscar-version-menu" id="btnBuscarVersionNuevaMenu" type="button"
+                data-i18n-aria-label="desarrollador.buscar"
+                data-i18n-title="desarrollador.buscar"
+                aria-label="Buscar versión nueva" title="Buscar versión nueva">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 3v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <!-- /DESARROLLADOR -->
         <h1 id="tituloJuego" data-i18n="juego.titulo"></h1>
         <p class="subtitulo subtitulo-corto" data-i18n="juego.subtituloCorto"></p>
         <div class="segmentado" role="group" data-i18n-aria-label="menu.variante">
@@ -181,6 +191,14 @@
         <h3 class="categoria" data-i18n="ajustes.catGeneral"></h3>
         <div class="fila-ajuste"><label for="ajIdioma" data-i18n="ajustes.idioma"></label><select id="ajIdioma"></select></div>
         <button class="boton" id="btnBorrarEstadisticas"><span data-i18n="ajustes.borrarEstadisticas"></span></button>
+        <!-- DESARROLLADOR (temporal): este bloque y
+             src/js/desarrollador.js se pueden borrar juntos
+             cuando ya no hagan falta; ver README. -->
+        <h3 class="categoria" data-i18n="ajustes.catDesarrollador"></h3>
+        <p class="nota nota-izquierda"><span data-i18n="desarrollador.versionActual"></span>: <span id="versionActualDesarrollador"></span></p>
+        <button class="boton" id="btnBuscarVersionNueva"><span aria-hidden="true">🔄</span> <span data-i18n="desarrollador.buscar"></span></button>
+        <p class="nota" id="estadoDesarrollador" aria-live="polite"></p>
+        <!-- /DESARROLLADOR -->
         <p class="nota" id="anunciosAjustes" aria-live="polite"></p>
         <button class="boton" id="btnVolverAjustes"><span aria-hidden="true">⬅</span> <span data-i18n="comun.volver"></span></button>
       </div>
@@ -368,6 +386,7 @@
     <script src="src/idiomas/it.js"></script>
     <script src="src/js/idiomas.js"></script>
     <script src="src/js/ajustes.js"></script>
+    <script src="src/js/recursos.js"></script>
     <script src="src/js/sonidos.js"></script>
     <script src="src/js/temas.js"></script>
     <script src="src/js/pantallas.js"></script>
@@ -375,6 +394,8 @@
     <script src="src/js/juego.js"></script>
     <script src="src/js/practica.js"></script>
     <script src="src/js/version.js"></script>
+    <!-- DESARROLLADOR (temporal): quitar con su bloque de Ajustes -->
+    <script src="src/js/desarrollador.js"></script>
     <script src="src/js/app.js"></script>
   </body>
 </html>

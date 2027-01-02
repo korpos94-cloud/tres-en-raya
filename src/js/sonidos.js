@@ -14,6 +14,13 @@
    Los navegadores no dejan sonar nada hasta que el jugador
    toca algo (para que las webs no hagan ruido solas), por
    eso el «altavoz» se crea en el primer toque, no al cargar.
+
+   Desde la 0.8.0 las acciones comunes intentan primero su
+   clip real del registro retirable (recursos.js, CC0 de
+   Kenney, pico ≈ −14 dBFS × volumen de efectos); si la
+   entrada vale null o el archivo falla, suena el
+   sintetizado. El sonido de cada tema sigue mandando en
+   la celebración y al tocar el avatar.
    ============================================================ */
 
 (function () {
@@ -154,21 +161,50 @@
     temporizadorClasica = setInterval(tocar, 620);
   }
 
+  // Clip real del registro, si existe; si no, false y el
+  // llamador usa su sintetizado. Creado en el primer uso.
+  var clips = {};
+  function clip(nombre) {
+    var ajustes = ajustesActuales();
+    if (!ajustes.sonido || ajustes.volumen <= 0) return true;
+    var entrada = (window.REGISTRO_RECURSOS || {})['sonido-' + nombre];
+    if (!entrada || !(entrada.datos || entrada.ruta) || typeof Audio === 'undefined') {
+      return false;
+    }
+    try {
+      var audio = clips[nombre];
+      if (!audio) {
+        audio = new Audio(entrada.datos || entrada.ruta);
+        audio.preload = 'auto';
+        clips[nombre] = audio;
+      }
+      audio.volume = Math.min(1,
+        ajustes.volumen * (entrada.ganancia || 0.6));
+      audio.currentTime = 0;
+      var promesa = audio.play();
+      if (promesa && promesa.catch) promesa.catch(function () {});
+      return true;
+    } catch (e) { return false; }
+  }
+  function efecto(nombre, sintetizado) {
+    if (!clip(nombre)) sintetizado();
+  }
+
   // Los sonidos con nombre que usa el juego. Al crear un juego
   // nuevo, añade aquí los tuyos (p. ej. 'ficha', 'dado', 'oca').
   window.Sonidos = {
-    clic:   function () { nota(600, 0.08, 0); },
-    ponerX: function () { nota(520, 0.1, 0, 'triangle'); nota(780, 0.12, 0.05, 'triangle'); },
-    ponerO: function () { nota(392, 0.12, 0, 'sine'); nota(587, 0.14, 0.06, 'sine'); },
-    seleccionar: function () { nota(880, 0.07, 0, 'square'); },
-    mover: function () { nota(440, 0.09, 0, 'triangle'); nota(660, 0.11, 0.07, 'triangle'); },
-    ganar: function () { [523,659,784,1047].forEach(function(f,i){nota(f,0.22,i*0.11,'triangle');}); },
-    perder: function () { [392,330,262].forEach(function(f,i){nota(f,0.24,i*0.14,'sine');}); },
-    empate: function () { nota(440,0.16,0); nota(440,0.2,0.18); },
-    bloqueado: function () { nota(180,0.14,0,'square'); },
-    pista: function () { nota(988,0.1,0,'sine'); nota(1319,0.14,0.08,'sine'); },
-    deshacer: function () { nota(660,0.09,0,'triangle'); nota(440,0.12,0.07,'triangle'); },
-    acierto: function () { nota(880, 0.12, 0); nota(1320, 0.16, 0.09); },
+    clic:   function () { efecto('clic', function () { nota(600, 0.08, 0); }); },
+    ponerX: function () { efecto('poner-x', function () { nota(520, 0.1, 0, 'triangle'); nota(780, 0.12, 0.05, 'triangle'); }); },
+    ponerO: function () { efecto('poner-o', function () { nota(392, 0.12, 0, 'sine'); nota(587, 0.14, 0.06, 'sine'); }); },
+    seleccionar: function () { efecto('seleccionar', function () { nota(880, 0.07, 0, 'square'); }); },
+    mover: function () { efecto('mover', function () { nota(440, 0.09, 0, 'triangle'); nota(660, 0.11, 0.07, 'triangle'); }); },
+    ganar: function () { efecto('ganar', function () { [523,659,784,1047].forEach(function(f,i){nota(f,0.22,i*0.11,'triangle');}); }); },
+    perder: function () { efecto('perder', function () { [392,330,262].forEach(function(f,i){nota(f,0.24,i*0.14,'sine');}); }); },
+    empate: function () { efecto('empate', function () { nota(440,0.16,0); nota(440,0.2,0.18); }); },
+    bloqueado: function () { efecto('bloqueado', function () { nota(180,0.14,0,'square'); }); },
+    pista: function () { efecto('pista', function () { nota(988,0.1,0,'sine'); nota(1319,0.14,0.08,'sine'); }); },
+    deshacer: function () { efecto('deshacer', function () { nota(660,0.09,0,'triangle'); nota(440,0.12,0.07,'triangle'); }); },
+    acierto: function () { efecto('acierto', function () { nota(880, 0.12, 0); nota(1320, 0.16, 0.09); }); },
     error:  function () { nota(200, 0.2, 0); },
     fin:    function () { nota(523, 0.15, 0); nota(659, 0.15, 0.14); nota(784, 0.3, 0.28); },
     // Al ganar (o al tocar tu avatar en el menú): suena el

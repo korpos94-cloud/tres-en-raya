@@ -19,6 +19,56 @@ en cada subida.
 
 ## Versiones
 
+### 0.8.0 — 2 de enero de 2027 (candidata local, sin publicar)
+
+Arreglo del modo «3 fichas»: al tocar una ficha propia para
+moverla no quedaba seleccionada (el pointerdown la elegía y
+el clic de detrás la soltaba), así que no se podía cambiar
+de ficha ni tocar el destino; y arrastrar tampoco funcionaba
+en el teléfono porque el navegador se quedaba el gesto para
+hacer scroll y lo cancelaba. Ahora tocar selecciona, tocar
+otra ficha cambia la selección, tocar la misma la suelta,
+tocar un destino válido mueve y tocar uno que no vale avisa
+(«Esa casilla no vale para esta ficha…», en los seis idiomas)
+sin perder la selección; arrastrar también mueve, con los
+destinos señalados mientras se arrastra. Si la ficha elegida
+no puede moverse, se avisa. Además, «Deshacer» ya no actúa
+con la ronda terminada (el marcador y las estadísticas ya
+habían sumado). En horizontal el marcador ya no se corta.
+Y los seis idiomas quedan completos (271 claves cada uno;
+antes solo el español lo estaba y el resto caía al español
+en 185 textos): Tic-tac-toe, Morpion, X și O, Jogo do galo
+y Tris, cada uno con su nombre de siempre. Efectos de
+sonido reales CC0 de Kenney para las acciones comunes
+(poner X/O, seleccionar, mover, bloqueado, ganar, perder,
+empate, clic, acierto, pista y deshacer), normalizados a
+pico ≈ −14 dBFS y retirables uno a uno desde
+`src/js/recursos.js` (null = vuelve el sintetizado;
+licencias en `LICENCIAS.md`); el sonido de cada tema sigue
+mandando en la celebración. Falta el oído de Petru en su
+teléfono.
+
+### 0.7.1 — 1 de enero de 2027 (candidata local, sin publicar)
+
+Herramienta de desarrollo temporal: botón circular
+discreto «Buscar versión nueva» junto al avatar de la
+pantalla principal y, en Ajustes, apartado
+«Desarrollador» con la versión actual y el mismo botón
+con texto. Al tocarlo pide confirmación explicando
+que la partida guardada, los ajustes y las estadísticas se
+conservan; si aceptas, pide al service worker que se
+actualice, borra la copia sin conexión de este juego
+(solo sus cachés «tres-en-raya-…» en este origen, sin
+tocar las de otros juegos ni el guardado), desregistra el
+service worker y recarga con marca en la dirección para
+descargar la versión más nueva. Textos en los seis
+idiomas. Es un módulo único y retirable
+(`src/js/desarrollador.js` + el botón del menú + un
+bloque en Ajustes): cómo quitarlo, en el README.
+(Corrección dentro de la misma 0.7.1, sin publicar: el
+botón se añadió también a la pantalla principal, junto
+al avatar, sin encoger menú ni tablero.)
+
 ### 0.7.0 — 1 de enero de 2027 (candidata local, sin publicar)
 
 Pulido completo: barra inferior Diseño · Inicio ·

@@ -387,3 +387,18 @@
 .marcador-nombre{flex-wrap:wrap;white-space:normal;line-height:1.15}
 .lineas-vecindad{opacity:.32}
 @media (orientation:portrait),(min-height:501px){#estadisticasTexto{order:2;margin:0}}
+
+/* 0.8.0: en «3 fichas» el dedo arrastra la ficha, así que
+   el navegador no debe quedarse el gesto para hacer scroll
+   (con touch-action:manipulation cancelaba el arrastre).
+   Solo en ese modo: en clásico y Práctica se puede seguir
+   haciendo scroll empezando sobre el tablero. */
+.tablero-envoltura.arrastrable .casilla{touch-action:none}
+
+/* 0.8.0: en horizontal el marcador vuelve a su ancho de
+   columna lateral (la regla general de 440px lo pisaba y
+   las cajas se cortaban con scroll lateral). */
+@media (orientation:landscape) and (max-height:500px){
+  .marcador{width:min(42vw,300px)}
+  .panel-lateral{overflow-x:hidden}
+}
